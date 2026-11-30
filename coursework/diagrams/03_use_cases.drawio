@@ -210,7 +210,7 @@
         <mxCell id="note_0" parent="1" vertex="1" value="include — обязательное включение; extend — дополнение карточки при запросе маршрута или обнаружении ошибки. Автор наследует функции посетителя." style="text;whiteSpace=wrap;html=0;align=left;fontSize=16;">
           <mxGeometry x="50" y="1180" width="1905" height="55" as="geometry" />
         </mxCell>
-        <mxCell id="note_1" parent="1" vertex="1" value="Служебные роли входят в систему по UC-15 (общие связи входа опущены). Источник оценок — актор при прямой интеграции; при выгрузке действует редактор." style="text;whiteSpace=wrap;html=0;align=left;fontSize=16;">
+        <mxCell id="note_1" parent="1" vertex="1" value="Связи всех пользовательских ролей с UC-15 вынесены в отдельное представление 03_authentication. Источник — актор при прямой интеграции." style="text;whiteSpace=wrap;html=0;align=left;fontSize=16;">
           <mxGeometry x="50" y="1210" width="1905" height="55" as="geometry" />
         </mxCell>
         <mxCell id="note_2" parent="1" vertex="1" value="Представитель заведения использует роль посетителя. Карты участвуют в адресном определении точки и маршруте; доступ по геопозиции не обязателен." style="text;whiteSpace=wrap;html=0;align=left;fontSize=16;">

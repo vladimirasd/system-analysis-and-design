@@ -25,7 +25,10 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'coursework'
 SRC=OUT/'sources'
 TITLE='Агрегатор оценок шавермы в Санкт-Петербурге'
-DATE='13 ноября 2026 г.'
+DATE='30 ноября 2026 г.'
+BASENAME='requirements_specification'
+SCOPE='Итерации 1–3 и 5'
+VERSION='2.0'
 
 for name,file in [('Arial','arial.ttf'),('Arial-Bold','arialbd.ttf'),('Arial-Italic','ariali.ttf'),('Arial-BoldItalic','arialbi.ttf')]:
     pdfmetrics.registerFont(TTFont(name,str(Path('C:/Windows/Fonts')/file)))
@@ -48,6 +51,8 @@ def md_tables(text):
 
 
 def source_documents():
+    from revision_content import render
+    render()
     vision=(SRC/'00_vision.md').read_text(encoding='utf-8')
     vision=vision.replace('# '+TITLE,'# Введение и границы проекта',1)
     stakeholders=(ROOT/'stakeholders.md').read_text(encoding='utf-8')
@@ -68,7 +73,7 @@ def source_documents():
         '## Предварительное видение: три ключевых SMART-требования',
         'Сроки отсчитываются от запуска пилота. Это целевые показатели учебного проекта, а не результаты исследования рынка. Сохранены исходные ID; выбранные BR-01, BR-02 и BR-04 соответствуют BR-01, BR-02 и BR-03 документа «Сис анал.pdf».',
         markdown_table(selected),
-        'В BR-01 к запуску должны быть доступны не менее 50 уникальных точек с оценками двух внешних источников. Если источник недоступен, цель пересматривается до запуска. Приёмка учитывает происхождение данных; выдуманные оценки не заменяют внешний источник.',
+        'В BR-01 к запуску должны быть доступны не менее 50 уникальных точек с оценками двух внешних источников. Если источник недоступен, цель пересматривается до запуска. Приёмка учитывает происхождение данных.',
         'Для BR-02 используются сопоставимые задания и меняется порядок способов поиска между участниками. Снижение времени рассчитывается: (медиана самостоятельного поиска − медиана выбора через агрегатор) / медиана самостоятельного поиска × 100%. Исходное время определяется в исследовании.',
         'В BR-04 учитываются только опубликованные собственные оценки реальных участников: импортированные записи, тестовые аккаунты и удалённые публикации исключаются. Одна пара «автор–заведение» даёт не более одной опубликованной оценки.',
         'Остальные цели исходного business_requirements.md сохранены как резерв развития: BR-03 — доверие аудитории, BR-05 — актуальность каталога, BR-06 — аудитория шестого месяца. Для текущей сдачи выбраны ровно три цели. Реальные опросы и показатели пока не получены.',
@@ -79,7 +84,8 @@ def source_documents():
     fr=re.sub(r'^(#+)',r'#\1',fr,flags=re.M)
     stage3+='\n\n'+fr
     appendix=(SRC/'05_acceptance.md').read_text(encoding='utf-8')
-    docs=[('00_introduction.md',vision),('01_iteration_1.md',stage1),('02_iteration_2.md',stage2),('03_iteration_3.md',stage3),('04_appendix.md',appendix)]
+    nfr=(SRC/'06_nonfunctional_requirements.md').read_text(encoding='utf-8')
+    docs=[('00_introduction.md',vision),('01_iteration_1.md',stage1),('02_iteration_2.md',stage2),('03_iteration_3.md',stage3),('05_iteration_5.md',nfr),('06_appendix.md',appendix)]
     for name,text in docs:
         # Output files live in coursework, rather than coursework/sources.
         text=text.replace('../diagrams/','diagrams/')
@@ -137,10 +143,12 @@ def widths(rows,total):
     elif n==3 and hdr[0]=='Код':fr=[.07,.30,.63]
     elif n==3:fr=[.19,.32,.49]
     elif n==2:
-        fr=[.14,.86] if hdr[0] in ('ID','Шаг','Номер') else [.35,.65]
+        if hdr[0]=='№ шага':fr=[.10,.90]
+        else:fr=[.14,.86] if hdr[0] in ('ID','Шаг','Номер') else [.35,.65]
     else:fr=[1/n]*n
     # Special case functional requirements must precede the generic ID table.
     if n==4 and hdr[1]=='Требование':fr=[.09,.46,.15,.30]
+    if n==4 and hdr[1]=='Категория':fr=[.15,.16,.39,.30]
     return [x/sum(fr)*total for x in fr]
 
 
@@ -157,16 +165,16 @@ def word(docs):
     sec=doc.sections[0];portrait(sec)
     head=sec.header.paragraphs[0];head.text='СИСТЕМНЫЙ АНАЛИЗ И СИСТЕМНОЕ ПРОЕКТИРОВАНИЕ';head.style='Caption'
     foot=sec.footer.paragraphs[0];foot.alignment=WD_ALIGN_PARAGRAPH.RIGHT
-    foot.add_run('Итерации 1–3 · ')
+    foot.add_run('Итерации 1–3 и 5 · ')
     fld=OxmlElement('w:fldSimple');fld.set(qn('w:instr'),'PAGE');foot._p.append(fld)
     for _ in range(4):doc.add_paragraph()
     p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
     r=p.add_run('КУРСОВОЙ ПРОЕКТ');r.bold=True;r.font.size=Pt(17)
     p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
     r=p.add_run(TITLE);r.bold=True;r.font.size=Pt(22)
-    p=doc.add_paragraph('Спецификация требований к программному обеспечению\nИтерации 1–3');p.alignment=WD_ALIGN_PARAGRAPH.CENTER
+    p=doc.add_paragraph('Спецификация требований к программному обеспечению\nИтерации 1–3 и 5');p.alignment=WD_ALIGN_PARAGRAPH.CENTER
     doc.add_paragraph('\n\nУниверситет: ______________________________\nВыполнили: ________________________________\nГруппа: ___________________________________\nПреподаватель: ____________________________')
-    doc.add_paragraph('Версия 1.0 · '+DATE+'\nСанкт-Петербург, 2026')
+    doc.add_paragraph('Версия 2.0 · '+DATE+'\nСанкт-Петербург, 2026')
     doc.add_page_break();doc.add_heading('Содержание',level=1)
     for _,text in docs:
         for kind,val in blocks(text):
@@ -210,10 +218,10 @@ def word(docs):
             else:
                 style='List Bullet' if kind=='bullet' else None
                 p=doc.add_paragraph(plain(val),style=style)
-    doc.core_properties.title=TITLE+' — итерации 1–3'
+    doc.core_properties.title=TITLE+' — итерации 1–3 и 5'
     doc.core_properties.subject='Карта стейкхолдеров, BPMN, Use Case и функциональные требования'
     doc.core_properties.author=''
-    doc.save(OUT/'iterations_1_3.docx')
+    doc.save(OUT/(BASENAME+'.docx'))
 
 
 def portrait(sec):
@@ -256,14 +264,14 @@ def pdf(docs):
         w,h=c._pagesize
         if doc.page==1:return
         c.setFont('Arial',8);c.setFillColor(colors.HexColor('#5c6d7c'))
-        c.drawString(margin,25,'Агрегатор оценок шавермы · Итерации 1–3')
+        c.drawString(margin,25,'Агрегатор оценок шавермы · Итерации 1–3 и 5')
         c.drawRightString(w-margin,25,str(doc.page))
-    doc=Report(OUT/'iterations_1_3.pdf',pagesize=A4,title=TITLE+' — итерации 1–3',author='',allowSplitting=1)
+    doc=Report(OUT/(BASENAME+'.pdf'),pagesize=A4,title=TITLE+' — '+SCOPE,author='',allowSplitting=1)
     doc.addPageTemplates([
         PageTemplate(id='Portrait',frames=[Frame(margin,margin,W-2*margin,H-2*margin,id='normal',leftPadding=0,rightPadding=0,topPadding=0,bottomPadding=0)],pagesize=A4,onPage=footer),
         PageTemplate(id='Landscape',frames=[Frame(35,45,LW-70,LH-85,id='large',leftPadding=0,rightPadding=0,topPadding=0,bottomPadding=0)],pagesize=landscape(A3),onPage=footer),
     ])
-    story=[Spacer(1,110),Paragraph('КУРСОВОЙ ПРОЕКТ',styles['Subtitle']),Spacer(1,20),Paragraph(TITLE,styles['Title']),Spacer(1,20),Paragraph('Спецификация требований к программному обеспечению<br/>Итерации 1–3',styles['Subtitle']),Spacer(1,65),Paragraph('Университет: ______________________________<br/>Выполнили: ________________________________<br/>Группа: ___________________________________<br/>Преподаватель: ____________________________',styles['Body']),Spacer(1,45),Paragraph('Версия 1.0 · '+DATE+'<br/>Санкт-Петербург, 2026',styles['Subtitle']),PageBreak()]
+    story=[Spacer(1,110),Paragraph('КУРСОВОЙ ПРОЕКТ',styles['Subtitle']),Spacer(1,20),Paragraph(TITLE,styles['Title']),Spacer(1,20),Paragraph('Спецификация требований к программному обеспечению<br/>Итерации 1–3 и 5',styles['Subtitle']),Spacer(1,65),Paragraph('Университет: ______________________________<br/>Выполнили: ________________________________<br/>Группа: ___________________________________<br/>Преподаватель: ____________________________',styles['Body']),Spacer(1,45),Paragraph('Версия 2.0 · '+DATE+'<br/>Санкт-Петербург, 2026',styles['Subtitle']),PageBreak()]
     story.append(Paragraph('Содержание',ParagraphStyle('TocTitle',parent=styles['H1'])))
     toc=TableOfContents();toc.levelStyles=[ParagraphStyle('TOC1',fontName='Arial-Bold',fontSize=10,leading=16,spaceBefore=8),ParagraphStyle('TOC2',fontName='Arial',fontSize=9,leading=13,leftIndent=12,firstLineIndent=0,spaceBefore=2)]
     story.append(toc)
@@ -299,21 +307,23 @@ def pdf(docs):
 
 
 def package_and_check(docs):
-    combined='# '+TITLE+'\n\nСпецификация требований к ПО. Итерации 1–3. Версия 1.0. '+DATE+'\n\n'
+    combined='# '+TITLE+'\n\nСпецификация требований к ПО. Итерации 1–3 и 5. Версия 2.0. '+DATE+'\n\n'
     combined+='\n\n'.join(t for _,t in docs)
-    (OUT/'iterations_1_3.md').write_text(combined,encoding='utf-8')
+    (OUT/(BASENAME+'.md')).write_text(combined,encoding='utf-8')
     with zipfile.ZipFile(OUT/'diagrams_sources.zip','w',compression=zipfile.ZIP_DEFLATED) as z:
         for p in sorted((OUT/'diagrams').glob('*')):
             if p.suffix in ('.drawio','.bpmn','.puml'):z.write(p,'diagrams/'+p.name)
         z.write(ROOT/'sec(2).drawio','original/sec(2).drawio')
-    doc=pymupdf.open(OUT/'iterations_1_3.pdf')
+    doc=pymupdf.open(OUT/(BASENAME+'.pdf'))
     text='\n'.join(p.get_text() for p in doc)
     fr=re.findall(r'^\| (FR-\d+) \|',combined,re.M)
-    expected={f'FR-{i:02}' for i in range(1,57)}
-    assert set(fr)==expected and len(fr)==56,Counter(fr)
-    assert all(x in text for x in ('UC-01','UC-03','UC-04','FR-56','PENDING','BR-04'))
+    expected={f'FR-{i:02}' for i in range(1,85)}
+    assert set(fr)==expected and len(fr)==84,Counter(fr)
+    nfr=re.findall(r'^\| (NFR-(?:C|WEB|DSK)\d+) \|',combined,re.M)
+    assert len(nfr)==26 and len(set(nfr))==26,nfr
+    assert all(x in text for x in ('UC-01','UC-03','UC-04','FR-84','NFR-DSK07','BR-04'))
     assert not any(not p.get_text().strip() and not p.get_images() for p in doc),'Empty PDF page'
-    result={'pdf_pages':len(doc),'requirements':len(fr),'detailed_use_cases':['UC-01','UC-03','UC-04'],'stakeholders':19,'main_business_requirements':['BR-01','BR-02','BR-04'],'pdf_page_sizes':sorted({(round(p.rect.width),round(p.rect.height)) for p in doc}),'note':'Checks concern documents and diagram structure; no application implementation is claimed.'}
+    result={'version':VERSION,'pdf_pages':len(doc),'requirements':len(fr),'main_steps':36,'alternative_steps':25,'exception_reactions':23,'nonfunctional_requirements':len(nfr),'bpmn_processes':2,'detailed_use_cases':['UC-01','UC-03','UC-04'],'stakeholders':19,'main_business_requirements':['BR-01','BR-02','BR-04'],'pdf_page_sizes':sorted({(round(p.rect.width),round(p.rect.height)) for p in doc}),'note':'Checks concern documents and diagram structure; no application implementation is claimed.'}
     (OUT/'validation.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     doc.close();print(json.dumps(result,ensure_ascii=False))
 

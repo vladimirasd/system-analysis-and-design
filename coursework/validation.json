@@ -1,6 +1,12 @@
 {
-  "pdf_pages": 28,
-  "requirements": 56,
+  "version": "2.0",
+  "pdf_pages": 39,
+  "requirements": 84,
+  "main_steps": 36,
+  "alternative_steps": 25,
+  "exception_reactions": 23,
+  "nonfunctional_requirements": 26,
+  "bpmn_processes": 2,
   "detailed_use_cases": [
     "UC-01",
     "UC-03",
@@ -24,12 +30,25 @@
   ],
   "note": "Checks concern documents and diagram structure; no application implementation is claimed.",
   "checks": [
-    "BPMN: unique IDs, resolved references, sequence flow within process, message flow between participants, reachability of all nodes, end paths, named XOR branches",
-    "Drawio: resolved graph references; UML: 15 use cases, 4 include, 2 extend",
-    "PlantUML source agrees on actors, cases and relationships",
-    "Word: readable OOXML, two embedded diagrams, required chapter and requirement markers",
-    "Archive: original user diagram preserved byte-for-byte, four editable completed diagram sources included",
-    "Markdown: all local links and image references resolve",
-    "PDF: no empty pages or text outside page boundaries; Cyrillic text extraction succeeds"
-  ]
+    "Two TO-BE BPMN models: one start/end each, no technical error branches, separate XOR splits/merges, all nodes reachable and able to finish; rejection does not update rating",
+    "UML: 15 use cases, correct include/extend counts, explicit UC-15 associations for all five human roles; all Drawio graph references resolve",
+    "UC template order and numbered alternative paths verified; 36 main + 25 alternative + 23 exception actions have exactly 84 FR references and 84 FR rows; no UI elements or implementation protocols in scenarios",
+    "NFR: 14 common, 5 web and 7 desktop entries; acceptance environment and verification methods included",
+    "Word: readable OOXML, four embedded diagrams and all required chapter markers",
+    "Archive: original user BPMN preserved byte-for-byte, editable sources of both processes and both UML views included",
+    "All local Markdown links and figure references resolve",
+    "PDF: Cyrillic extraction and current version/date verified; no empty pages or text outside page bounds"
+  ],
+  "bpmn_models": {
+    "02_review_process.bpmn": {
+      "nodes": 14,
+      "starts": 1,
+      "ends": 1
+    },
+    "02_search_process.bpmn": {
+      "nodes": 17,
+      "starts": 1,
+      "ends": 1
+    }
+  }
 }

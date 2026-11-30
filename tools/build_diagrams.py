@@ -57,12 +57,14 @@ class Drawing:
             if kind in ('pool','lane','blackbox'):
                 style += 'swimlane;horizontal=0;startSize=42;fontStyle=1;'
                 if kind=='blackbox': style += 'startSize=0;'
-            elif kind in ('start','end','catch','message_start'):
-                style += ('shape=doubleEllipse;' if kind=='catch' else 'ellipse;')
+            elif kind in ('start','end','catch','message_start','intermediate'):
+                style += ('shape=doubleEllipse;' if kind in ('catch','intermediate') else 'ellipse;')
                 style += 'aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;labelBackgroundColor=#ffffff;'
                 if kind=='end': style+='strokeWidth=4;'
             elif kind=='gateway':
                 style += 'rhombus;verticalLabelPosition=top;verticalAlign=bottom;'
+                if n.get('label_pos')=='below':style+='verticalLabelPosition=bottom;verticalAlign=top;'
+                elif n.get('label_pos')=='right':style+='labelPosition=right;align=left;verticalLabelPosition=middle;verticalAlign=middle;'
             elif kind=='uc': style+='ellipse;'
             elif kind=='actor': style+='shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;'
             elif kind=='boundary': style+='rounded=0;verticalAlign=top;fontStyle=1;align=left;spacingTop=10;spacingLeft=10;'
@@ -168,9 +170,9 @@ class Drawing:
             if k in ('pool','lane','blackbox','boundary'):continue
             x,y,w,h=n['x'],n['y'],n['w'],n['h'];cx=x+w/2;cy=y+h/2
             c.setStrokeColor(HexColor('#23364d'));c.setFillColor(HexColor(n['color']));c.setLineWidth(1.8)
-            if k in ('start','end','catch','message_start'):
+            if k in ('start','end','catch','message_start','intermediate'):
                 c.setLineWidth(4 if k=='end' else 1.6);c.circle(cx,self.h-cy,w/2,fill=1)
-                if k=='catch':c.circle(cx,self.h-cy,w/2-4)
+                if k in ('catch','intermediate'):c.circle(cx,self.h-cy,w/2-4)
                 if k in ('catch','message_start'):
                     ew=w*.48;eh=w*.32;xx=cx-ew/2;yy=cy-eh/2
                     c.setLineWidth(1.3);c.rect(xx,self.h-yy-eh,ew,eh)
@@ -179,7 +181,9 @@ class Drawing:
             elif k=='gateway':
                 p=c.beginPath();p.moveTo(cx,self.h-y);p.lineTo(x+w,self.h-cy);p.lineTo(cx,self.h-y-h);p.lineTo(x,self.h-cy);p.close();c.drawPath(p,fill=1)
                 text(cx,cy+7,'×',27,True)
-                if n['id']=='URetry':text(cx-120,y-12,n['text'],15)
+                if n.get('label_pos')=='below':text(cx,y+h+25,n['text'],15)
+                elif n.get('label_pos')=='right':text(x+w+85,cy-7,n['text'],15)
+                elif n['id']=='URetry':text(cx-120,y-12,n['text'],15)
                 elif n['id']=='URouteNeeded':text(cx,y+h+30,n['text'],15)
                 else:text(cx,y-23,n['text'],15)
             elif k=='uc':
@@ -203,161 +207,6 @@ class Drawing:
         doc=pymupdf.open(OUT/(self.name+'.pdf'))
         doc[0].get_pixmap(matrix=pymupdf.Matrix(1.5,1.5)).save(OUT/(self.name+'.png'))
         doc.close()
-
-
-def process():
-    d=Drawing('02_search_process',2200,1080,'BPMN 2.0 · Поиск и выбор заведения · TO-BE')
-    d.node('PoolUser','pool',50,120,2090,390,'Посетитель',color='#f3f7fc')
-    d.node('PoolSystem','pool',50,600,2090,195,'Агрегатор',color='#ffffff')
-    d.node('LaneAuto','lane',92,600,2048,195,'Автообработка',parent='PoolSystem',color='#eff7f3')
-    d.node('PoolMaps','blackbox',50,880,2090,95,'Картографический сервис · закрытый пул',color='#fff6df')
-    U='PoolUser';S='LaneAuto'
-    for args in [
-        ('UStart','start',100,205,36,36,'Выбор'),
-        ('USearch','userTask',170,190,170,70,'Задать точку и фильтры;\nотправить запрос'),
-        ('UResults','catch',400,207,36,36,'Ответ поиска'),
-        ('UFound','gateway',490,200,50,50,'Получен список\nточек?'),
-        ('UChoose','userTask',610,190,170,70,'Выбрать заведение;\nзапросить карточку'),
-        ('UCard','catch',840,207,36,36,'Ответ карточки'),
-        ('UCardOK','gateway',930,200,50,50,'Карточка\nдоступна?'),
-        ('URouteNeeded','gateway',1070,200,50,50,'Нужен\nмаршрут?'),
-        ('URouteReq','userTask',1220,190,170,70,'Запросить маршрут\nот точки поиска'),
-        ('URoute','catch',1700,207,36,36,'Маршрут или\nпричина отказа'),
-        ('UMerge','gateway',1850,200,50,50,''),
-        ('UEnd','end',1970,207,36,36,'Заведение выбрано,\nадрес получен'),
-        ('URetry','gateway',490,365,50,50,'Продолжить\nпоиск?'),
-        ('UCancel','end',650,372,36,36,'Поиск прекращён'),
-    ]:d.node(*args,parent=U)
-    for args in [
-        ('SSearchStart','message_start',180,660,36,36,'Запрос поиска'),
-        ('SSearch','serviceTask',260,640,180,76,'Проверить запрос;\nопределить точку;\nнайти заведения'),
-        ('SReply','sendTask',485,640,160,76,'Отправить список,\nпустой результат\nили ошибку'),
-        ('SSearchEnd','end',690,660,36,36,''),
-        ('SCardStart','message_start',795,660,36,36,'Запрос карточки'),
-        ('SCard','serviceTask',875,640,160,76,'Проверить точку;\nподготовить карточку\nили объяснение'),
-        ('SCardReply','sendTask',1080,640,160,76,'Отправить ответ\nна запрос карточки'),
-        ('SCardEnd','end',1280,660,36,36,''),
-        ('SRouteStart','message_start',1410,660,36,36,'Запрос маршрута'),
-        ('SRoute','serviceTask',1490,640,160,76,'Проверить точки;\nполучить маршрут\nили причину отказа'),
-        ('SRouteReply','sendTask',1695,640,160,76,'Отправить маршрут\nили объяснение\nнедоступности'),
-        ('SRouteEnd','end',1900,660,36,36,''),
-    ]:d.node(*args,parent=S)
-    seq=[
-        ('UStart','USearch',[(136,223),(170,223)],''),
-        ('USearch','UResults',[(340,225),(400,225)],''),
-        ('UResults','UFound',[(436,225),(490,225)],''),
-        ('UFound','UChoose',[(540,225),(610,225)],'Да'),
-        ('UFound','URetry',[(515,250),(515,365)],'Нет / ошибка'),
-        ('URetry','USearch',[(490,390),(255,390),(255,260)],'Да'),
-        ('URetry','UCancel',[(540,390),(650,390)],'Нет'),
-        ('UChoose','UCard',[(780,225),(840,225)],''),
-        ('UCard','UCardOK',[(876,225),(930,225)],''),
-        ('UCardOK','URouteNeeded',[(980,225),(1070,225)],'Да'),
-        ('UCardOK','URetry',[(955,250),(955,450),(565,450),(565,390),(540,390)],'Нет'),
-        ('URouteNeeded','URouteReq',[(1120,225),(1220,225)],'Да'),
-        ('URouteNeeded','UMerge',[(1095,200),(1095,155),(1875,155),(1875,200)],'Нет'),
-        ('URouteReq','URoute',[(1390,225),(1700,225)],''),
-        ('URoute','UMerge',[(1736,225),(1850,225)],''),
-        ('UMerge','UEnd',[(1900,225),(1970,225)],''),
-        ('SSearchStart','SSearch',[(216,678),(260,678)],''),
-        ('SSearch','SReply',[(440,678),(485,678)],''),
-        ('SReply','SSearchEnd',[(645,678),(690,678)],''),
-        ('SCardStart','SCard',[(831,678),(875,678)],''),
-        ('SCard','SCardReply',[(1035,678),(1080,678)],''),
-        ('SCardReply','SCardEnd',[(1240,678),(1280,678)],''),
-        ('SRouteStart','SRoute',[(1446,678),(1490,678)],''),
-        ('SRoute','SRouteReply',[(1650,678),(1695,678)],''),
-        ('SRouteReply','SRouteEnd',[(1855,678),(1900,678)],''),
-    ]
-    for i,(a,b,pts,label) in enumerate(seq):
-        mid=pts[len(pts)//2]
-        # Keep labels away from gateway headings and diagram elements.
-        loc=((pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2-8) if len(pts)==2 else (mid[0]+25,mid[1]-10)
-        if a=='UFound' and b=='URetry':loc=(585,310)
-        if a=='URetry' and b=='USearch':loc=(375,380)
-        if a=='UCardOK' and b=='URetry':loc=(830,440)
-        if a=='URouteNeeded' and b=='UMerge':loc=(1470,148)
-        d.edge(f'F{i+1}',a,b,pts,label=label,label_at=loc)
-    messages=[
-        ('USearch','SSearchStart',[(240,260),(240,545),(198,545),(198,660)],'Поиск',(180,530)),
-        ('SReply','UResults',[(560,640),(560,575),(418,575),(418,243)],'Результат',(460,560)),
-        ('UChoose','SCardStart',[(695,260),(695,535),(813,535),(813,660)],'Карточка',(750,520)),
-        ('SCardReply','UCard',[(1160,640),(1160,565),(858,565),(858,243)],'Ответ',(1030,550)),
-        ('URouteReq','SRouteStart',[(1305,260),(1305,535),(1428,535),(1428,660)],'Маршрут',(1360,520)),
-        ('SRouteReply','URoute',[(1775,640),(1775,560),(1718,560),(1718,243)],'Результат',(1805,545)),
-        ('SSearch','PoolMaps',[(305,716),(305,840),(350,840),(350,880)],'Адрес → координаты',(260,825)),
-        ('PoolMaps','SSearch',[(425,880),(425,815),(390,815),(390,716)],'Координаты / отказ',(475,805)),
-        ('SRoute','PoolMaps',[(1520,716),(1520,835),(1510,835),(1510,880)],'Точки → маршрут',(1435,825)),
-        ('PoolMaps','SRoute',[(1620,880),(1620,815),(1610,815),(1610,716)],'Маршрут / отказ',(1720,805)),
-    ]
-    for i,(a,b,pts,label,loc) in enumerate(messages):d.edge(f'M{i+1}',a,b,pts,'message',label,loc)
-    d.note(50,995,'Сплошная стрелка — порядок внутри пула; пунктир — сообщение между участниками. Двойной круг — ожидание ответа. XOR — один из путей.',16)
-    d.note(50,1025,'Три ветки агрегатора обслуживают отдельные запросы. Оценки читаются из каталога. Ошибки и предел ожидания карт (10 с) уточнены в UC-01.',16)
-    d.export();native_bpmn(d)
-    return d
-
-
-def native_bpmn(d):
-    ns={'bpmn':'http://www.omg.org/spec/BPMN/20100524/MODEL','bpmndi':'http://www.omg.org/spec/BPMN/20100524/DI','dc':'http://www.omg.org/spec/DD/20100524/DC','di':'http://www.omg.org/spec/DD/20100524/DI','xsi':'http://www.w3.org/2001/XMLSchema-instance'}
-    for k,v in ns.items():E.register_namespace(k,v)
-    def tag(k):p,n=k.split(':');return '{'+ns[p]+'}'+n
-    defs=E.Element(tag('bpmn:definitions'),id='Definitions_Search',targetNamespace='https://example.org/shawarma/requirements')
-    coll=E.SubElement(defs,tag('bpmn:collaboration'),id='Collaboration_Search')
-    for pid,name,ref in [('PoolUser','Посетитель','Process_User'),('PoolSystem','Агрегатор','Process_System'),('PoolMaps','Картографический сервис',None)]:
-        attrs={'id':pid,'name':name}
-        if ref:attrs['processRef']=ref
-        E.SubElement(coll,tag('bpmn:participant'),attrs)
-    lookup={n['id']:n for n in d.nodes}
-    for e in d.edges:
-        if e['kind']=='message':E.SubElement(coll,tag('bpmn:messageFlow'),id=e['id'],name=e['label'],sourceRef=e['source'],targetRef=e['target'])
-    for pid,parent in [('Process_User','PoolUser'),('Process_System','LaneAuto')]:
-        p=E.SubElement(defs,tag('bpmn:process'),id=pid,isExecutable='false')
-        if parent=='LaneAuto':
-            ls=E.SubElement(p,tag('bpmn:laneSet'),id='LaneSet_System')
-            lane=E.SubElement(ls,tag('bpmn:lane'),id='LaneAuto',name='Автоматическая обработка')
-            for n in d.nodes:
-                if n['parent']==parent:E.SubElement(lane,tag('bpmn:flowNodeRef')).text=n['id']
-        elems={}
-        for n in d.nodes:
-            if n['parent']!=parent or n['kind'] in ('lane','pool'):continue
-            k=n['kind'];typ={'start':'startEvent','message_start':'startEvent','end':'endEvent','catch':'intermediateCatchEvent','gateway':'exclusiveGateway'}.get(k,k)
-            attrs={'id':n['id'],'name':n['text'].replace('\n',' ')}
-            if k=='gateway':attrs['gatewayDirection']='Converging' if n['id']=='UMerge' else ('Mixed' if n['id']=='URetry' else 'Diverging')
-            el=E.SubElement(p,tag('bpmn:'+typ),attrs);elems[n['id']]=el
-            for e in d.edges:
-                if e['kind']!='sequence':continue
-                if e['target']==n['id']:E.SubElement(el,tag('bpmn:incoming')).text=e['id']
-                if e['source']==n['id']:E.SubElement(el,tag('bpmn:outgoing')).text=e['id']
-            if k in ('message_start','catch'):E.SubElement(el,tag('bpmn:messageEventDefinition'),id=n['id']+'_MessageDefinition')
-        for e in d.edges:
-            if e['kind']!='sequence' or e['source'] not in elems:continue
-            attrs={'id':e['id'],'sourceRef':e['source'],'targetRef':e['target']}
-            if e['label']:attrs['name']=e['label']
-            el=E.SubElement(p,tag('bpmn:sequenceFlow'),attrs)
-            if lookup[e['source']]['kind']=='gateway' and e['source']!='UMerge':
-                cond=E.SubElement(el,tag('bpmn:conditionExpression'),{tag('xsi:type'):'bpmn:tFormalExpression'})
-                cond.text=e['label']
-    diagram=E.SubElement(defs,tag('bpmndi:BPMNDiagram'),id='BPMNDiagram_Search')
-    plane=E.SubElement(diagram,tag('bpmndi:BPMNPlane'),id='BPMNPlane_Search',bpmnElement='Collaboration_Search')
-    for n in d.nodes:
-        attrs={'id':n['id']+'_di','bpmnElement':n['id']}
-        if n['kind'] in ('pool','lane','blackbox'):attrs['isHorizontal']='true'
-        shape=E.SubElement(plane,tag('bpmndi:BPMNShape'),attrs)
-        E.SubElement(shape,tag('dc:Bounds'),x=str(n['x']),y=str(n['y']),width=str(n['w']),height=str(n['h']))
-        if n['kind'] in ('start','message_start','catch','end','gateway') and n['text']:
-            label=E.SubElement(shape,tag('bpmndi:BPMNLabel'))
-            y=n['y']-60 if n['kind']=='gateway' else n['y']+n['h']+6
-            x=n['x']+n['w']/2-65
-            if n['id']=='URetry':x-=120;y=n['y']-32
-            if n['id']=='URouteNeeded':y=n['y']+n['h']+12
-            E.SubElement(label,tag('dc:Bounds'),x=str(x),y=str(y),width='130',height='45')
-    for ed in d.edges:
-        e=E.SubElement(plane,tag('bpmndi:BPMNEdge'),id=ed['id']+'_di',bpmnElement=ed['id'])
-        for x,y in ed['points']:E.SubElement(e,tag('di:waypoint'),x=str(x),y=str(y))
-        if ed['label']:
-            lx,ly=ed['label_at'];lab=E.SubElement(e,tag('bpmndi:BPMNLabel'))
-            E.SubElement(lab,tag('dc:Bounds'),x=str(lx-65),y=str(ly-20),width='130',height='30')
-    E.indent(defs);E.ElementTree(defs).write(OUT/(d.name+'.bpmn'),encoding='utf-8',xml_declaration=True)
 
 
 def use_cases():
@@ -409,7 +258,7 @@ def use_cases():
     d.edge('E1','UC06','UC02',[(1385,320),(1385,230)],'extend','«extend»',(1450,300))
     d.edge('E2','UC07','UC02',[(1120,360),(1180,360),(1180,250),(1300,250),(1300,225)],'extend','«extend»',(1180,315))
     d.note(50,1180,'include — обязательное включение; extend — дополнение карточки при запросе маршрута или обнаружении ошибки. Автор наследует функции посетителя.',16)
-    d.note(50,1210,'Служебные роли входят в систему по UC-15 (общие связи входа опущены). Источник оценок — актор при прямой интеграции; при выгрузке действует редактор.',16)
+    d.note(50,1210,'Связи всех пользовательских ролей с UC-15 вынесены в отдельное представление 03_authentication. Источник — актор при прямой интеграции.',16)
     d.note(50,1240,'Представитель заведения использует роль посетителя. Карты участвуют в адресном определении точки и маршруте; доступ по геопозиции не обязателен.',16)
     d.export()
     puml=['@startuml','left to right direction','skinparam defaultFontName Arial','skinparam packageStyle rectangle','actor "Посетитель" as Visitor','actor "Автор отзывов" as Author','actor "Редактор каталога" as Editor','actor "Модератор" as Moderator','actor "Администратор" as Admin','actor "Картографический сервис" as Maps','actor "Источник внешних оценок" as Source','Author --|> Visitor','rectangle "Агрегатор оценок шавермы в Санкт-Петербурге" {']
@@ -425,5 +274,6 @@ def use_cases():
 
 
 if __name__=='__main__':
-    process();use_cases()
-    print('Generated BPMN, UML, editable drawio, PDF and PNG previews.')
+    from revision_diagrams import build
+    build(Drawing,OUT);use_cases()
+    print('Generated two TO-BE BPMN processes, functional and authentication UML views, editable sources, PDF and PNG.')
