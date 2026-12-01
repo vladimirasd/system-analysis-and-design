@@ -8,6 +8,7 @@ import xml.etree.ElementTree as E
 from docx import Document
 import pymupdf
 from revision_content import CASES
+from build_architecture import DIAGRAMS
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'coursework'
@@ -130,15 +131,30 @@ def validate():
     assert len(found)==len(set(x[0] for x in found))==26
     assert [sum(g==kind for _,g in found) for kind in ('C','WEB','DSK')]==[14,5,7]
     checks.append('NFR: 14 common, 5 web and 7 desktop entries; acceptance environment and verification methods included')
+    architecture=(OUT/'04_iteration_4.md').read_text(encoding='utf-8')
+    assert re.findall(r'!\[[^]]+\]\(diagrams/(04_[^.]+)\.png\)',architecture)==list(DIAGRAMS)
+    for name in DIAGRAMS:
+        for suffix in ('.puml','.pdf','.png'):
+            assert (OUT/'diagrams'/(name+suffix)).is_file(),(name,suffix)
+        with pymupdf.open(OUT/'diagrams'/(name+'.pdf')) as diagram:
+            assert len(diagram)==1 and diagram[0].get_text().strip(),name
+    classes=(OUT/'diagrams/04_uml_classes.puml').read_text(encoding='utf-8')
+    assert len(re.findall(r'^class ',classes,re.M))==7
+    sequence=(OUT/'diagrams/04_uml_moderation_sequence.puml').read_text(encoding='utf-8')
+    assert all(value in sequence for value in ('UC-04','loop ','alt ','commit()','rollback()','REJECTED','PUBLISHED'))
+    checks.append('Architecture: C1/C2/C3 and UML class/sequence sources and renders present, seven classes, UC-04 branches with commit and rollback')
     doc=Document(OUT/'requirements_specification.docx')
-    assert len(doc.inline_shapes)==4
-    for marker in ('UC-01.','UC-03.','UC-04.','FR-84','NFR-DSK07','Итерации 1–3 и 5'):assert marker in doc._element.xml
-    checks.append('Word: readable OOXML, four embedded diagrams and all required chapter markers')
+    assert len(doc.inline_shapes)==4+len(DIAGRAMS)
+    for marker in ('UC-01.','UC-03.','UC-04.','FR-84','NFR-DSK07','Итерации 1–5','Итерация 4. Архитектура'):assert marker in doc._element.xml
+    checks.append('Word: readable OOXML, nine embedded diagrams and all required chapter markers')
     with zipfile.ZipFile(OUT/'diagrams_sources.zip') as z:
         assert z.read('original/sec(2).drawio')==(ROOT/'sec(2).drawio').read_bytes()
         assert len([n for n in z.namelist() if n.endswith('.bpmn')])==2
-        assert len(z.namelist())==9
-    checks.append('Archive: original user BPMN preserved byte-for-byte, editable sources of both processes and both UML views included')
+        assert len(z.namelist())==9+len(DIAGRAMS)
+        for name in DIAGRAMS:
+            path='diagrams/'+name+'.puml'
+            assert z.read(path)==(OUT/path).read_bytes()
+    checks.append('Archive: original user BPMN and all editable architecture sources match the files on disk')
     missing=[]
     for file in list(OUT.glob('*.md'))+list((OUT/'sources').glob('*.md'))+[ROOT/'README.md',ROOT/'stakeholders.md',ROOT/'requirements_plan.md']:
         for target in re.findall(r'!?\[[^\]]*\]\(([^)]+)\)',file.read_text(encoding='utf-8')):
@@ -147,7 +163,8 @@ def validate():
     checks.append('All local Markdown links and figure references resolve')
     pdf=pymupdf.open(OUT/'requirements_specification.pdf')
     alltext='\n'.join(p.get_text() for p in pdf)
-    assert all(x in alltext for x in ('FR-84','NFR-DSK07','30 ноября 2026'))
+    assert all(x in alltext for x in ('FR-84','NFR-DSK07','1 декабря 2026','C3. Модули серверного API'))
+    assert 30<=len(pdf)<=40,('expected report length 30–40 pages',len(pdf))
     for i,page in enumerate(pdf):
         assert page.get_text().strip() or page.get_images(),('empty page',i+1)
         for b in page.get_text('blocks'):
