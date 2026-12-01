@@ -25,10 +25,10 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'coursework'
 SRC=OUT/'sources'
 TITLE='Агрегатор оценок шавермы в Санкт-Петербурге'
-DATE='30 ноября 2026 г.'
+DATE='1 декабря 2026 г.'
 BASENAME='requirements_specification'
-SCOPE='Итерации 1–3 и 5'
-VERSION='2.0'
+SCOPE='Итерации 1–5'
+VERSION='3.0'
 
 for name,file in [('Arial','arial.ttf'),('Arial-Bold','arialbd.ttf'),('Arial-Italic','ariali.ttf'),('Arial-BoldItalic','arialbi.ttf')]:
     pdfmetrics.registerFont(TTFont(name,str(Path('C:/Windows/Fonts')/file)))
@@ -85,7 +85,12 @@ def source_documents():
     stage3+='\n\n'+fr
     appendix=(SRC/'05_acceptance.md').read_text(encoding='utf-8')
     nfr=(SRC/'06_nonfunctional_requirements.md').read_text(encoding='utf-8')
-    docs=[('00_introduction.md',vision),('01_iteration_1.md',stage1),('02_iteration_2.md',stage2),('03_iteration_3.md',stage3),('05_iteration_5.md',nfr),('06_appendix.md',appendix)]
+    architecture=(SRC/'07_architecture.md').read_text(encoding='utf-8')
+    docs=[
+        ('00_introduction.md',vision),('01_iteration_1.md',stage1),
+        ('02_iteration_2.md',stage2),('03_iteration_3.md',stage3),
+        ('04_iteration_4.md',architecture),('05_iteration_5.md',nfr),('06_appendix.md',appendix),
+    ]
     for name,text in docs:
         # Output files live in coursework, rather than coursework/sources.
         text=text.replace('../diagrams/','diagrams/')
@@ -152,6 +157,12 @@ def widths(rows,total):
     return [x/sum(fr)*total for x in fr]
 
 
+def figure_dimensions(path):
+    with pymupdf.open((OUT/path).with_suffix('.pdf')) as image_doc:
+        rect=image_doc[0].rect
+        return rect.width,rect.height
+
+
 def word(docs):
     doc=Document()
     normal=doc.styles['Normal'];normal.font.name='Arial';normal.font.size=Pt(10.5)
@@ -165,26 +176,27 @@ def word(docs):
     sec=doc.sections[0];portrait(sec)
     head=sec.header.paragraphs[0];head.text='СИСТЕМНЫЙ АНАЛИЗ И СИСТЕМНОЕ ПРОЕКТИРОВАНИЕ';head.style='Caption'
     foot=sec.footer.paragraphs[0];foot.alignment=WD_ALIGN_PARAGRAPH.RIGHT
-    foot.add_run('Итерации 1–3 и 5 · ')
+    foot.add_run(SCOPE+' · ')
     fld=OxmlElement('w:fldSimple');fld.set(qn('w:instr'),'PAGE');foot._p.append(fld)
     for _ in range(4):doc.add_paragraph()
     p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
     r=p.add_run('КУРСОВОЙ ПРОЕКТ');r.bold=True;r.font.size=Pt(17)
     p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
     r=p.add_run(TITLE);r.bold=True;r.font.size=Pt(22)
-    p=doc.add_paragraph('Спецификация требований к программному обеспечению\nИтерации 1–3 и 5');p.alignment=WD_ALIGN_PARAGRAPH.CENTER
+    p=doc.add_paragraph('Спецификация требований к программному обеспечению\n'+SCOPE);p.alignment=WD_ALIGN_PARAGRAPH.CENTER
     doc.add_paragraph('\n\nУниверситет: ______________________________\nВыполнили: ________________________________\nГруппа: ___________________________________\nПреподаватель: ____________________________')
-    doc.add_paragraph('Версия 2.0 · '+DATE+'\nСанкт-Петербург, 2026')
+    doc.add_paragraph('Версия '+VERSION+' · '+DATE+'\nСанкт-Петербург, 2026')
     doc.add_page_break();doc.add_heading('Содержание',level=1)
     for _,text in docs:
         for kind,val in blocks(text):
             if kind=='heading' and val[0]==1:doc.add_paragraph(val[1],style='TOC Heading' if False else 'Normal')
-    doc.add_paragraph('Разделы и подразделы также доступны в панели навигации Word. Диаграммы расположены на отдельных альбомных страницах; их редактируемые исходники включены в комплект.')
+    doc.add_paragraph('Разделы и подразделы доступны в панели навигации Word. Диаграммы размещены на листах A3. Редактируемые исходники включены в комплект.')
+    doc.add_page_break()
     for _,text in docs:
-        for kind,val in blocks(text):
+        elements=list(blocks(text))
+        for index,(kind,val) in enumerate(elements):
             if kind=='heading':
                 lev,title=val
-                if lev==1:doc.add_page_break()
                 doc.add_heading(title,level=min(lev,3))
             elif kind=='table':
                 tab=doc.add_table(rows=1,cols=len(val[0]));tab.style='Table Grid';tab.autofit=False
@@ -206,20 +218,24 @@ def word(docs):
                 doc.add_paragraph()
             elif kind=='image':
                 caption,path=val
-                s=doc.add_section(WD_SECTION_START.NEW_PAGE);s.orientation=WD_ORIENT.LANDSCAPE
-                s.page_width=Cm(42);s.page_height=Cm(29.7);s.top_margin=Cm(1.5);s.bottom_margin=Cm(1.5);s.left_margin=Cm(1.5);s.right_margin=Cm(1.5)
+                w,h=figure_dimensions(path)
+                tall=h>1.25*w
+                s=doc.add_section(WD_SECTION_START.NEW_PAGE)
+                s.orientation=WD_ORIENT.PORTRAIT if tall else WD_ORIENT.LANDSCAPE
+                width,height=(29.7,42) if tall else (42,29.7)
+                s.page_width=Cm(width);s.page_height=Cm(height)
+                s.top_margin=Cm(1.5);s.bottom_margin=Cm(1.5);s.left_margin=Cm(1.5);s.right_margin=Cm(1.5)
                 p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER
-                with pymupdf.open(str((OUT/path).with_suffix('.pdf'))) as im:
-                    w,h=im[0].rect.width,im[0].rect.height
-                factor=min(39/w,24/h)
+                factor=min((width-3)/w,(height-5.7)/h)
                 p.add_run().add_picture(str(OUT/path),width=Cm(w*factor),height=Cm(h*factor))
                 p=doc.add_paragraph(caption,style='Caption');p.alignment=WD_ALIGN_PARAGRAPH.CENTER
-                portrait(doc.add_section(WD_SECTION_START.NEW_PAGE))
+                if index+1==len(elements) or elements[index+1][0]!='image':
+                    portrait(doc.add_section(WD_SECTION_START.NEW_PAGE))
             else:
                 style='List Bullet' if kind=='bullet' else None
                 p=doc.add_paragraph(plain(val),style=style)
-    doc.core_properties.title=TITLE+' — итерации 1–3 и 5'
-    doc.core_properties.subject='Карта стейкхолдеров, BPMN, Use Case и функциональные требования'
+    doc.core_properties.title=TITLE+' — '+SCOPE
+    doc.core_properties.subject='Требования, BPMN, Use Case, архитектура C4, UML и NFR'
     doc.core_properties.author=''
     doc.save(OUT/(BASENAME+'.docx'))
 
@@ -264,24 +280,34 @@ def pdf(docs):
         w,h=c._pagesize
         if doc.page==1:return
         c.setFont('Arial',8);c.setFillColor(colors.HexColor('#5c6d7c'))
-        c.drawString(margin,25,'Агрегатор оценок шавермы · Итерации 1–3 и 5')
+        c.drawString(margin,25,'Агрегатор оценок шавермы · '+SCOPE)
         c.drawRightString(w-margin,25,str(doc.page))
     doc=Report(OUT/(BASENAME+'.pdf'),pagesize=A4,title=TITLE+' — '+SCOPE,author='',allowSplitting=1)
     doc.addPageTemplates([
         PageTemplate(id='Portrait',frames=[Frame(margin,margin,W-2*margin,H-2*margin,id='normal',leftPadding=0,rightPadding=0,topPadding=0,bottomPadding=0)],pagesize=A4,onPage=footer),
         PageTemplate(id='Landscape',frames=[Frame(35,45,LW-70,LH-85,id='large',leftPadding=0,rightPadding=0,topPadding=0,bottomPadding=0)],pagesize=landscape(A3),onPage=footer),
+        PageTemplate(id='TallDiagram',frames=[Frame(35,45,A3[0]-70,A3[1]-85,id='tall',leftPadding=0,rightPadding=0,topPadding=0,bottomPadding=0)],pagesize=A3,onPage=footer),
     ])
-    story=[Spacer(1,110),Paragraph('КУРСОВОЙ ПРОЕКТ',styles['Subtitle']),Spacer(1,20),Paragraph(TITLE,styles['Title']),Spacer(1,20),Paragraph('Спецификация требований к программному обеспечению<br/>Итерации 1–3 и 5',styles['Subtitle']),Spacer(1,65),Paragraph('Университет: ______________________________<br/>Выполнили: ________________________________<br/>Группа: ___________________________________<br/>Преподаватель: ____________________________',styles['Body']),Spacer(1,45),Paragraph('Версия 2.0 · '+DATE+'<br/>Санкт-Петербург, 2026',styles['Subtitle']),PageBreak()]
+    story=[Spacer(1,110),Paragraph('КУРСОВОЙ ПРОЕКТ',styles['Subtitle']),Spacer(1,20),Paragraph(TITLE,styles['Title']),Spacer(1,20),Paragraph('Спецификация требований к программному обеспечению<br/>'+SCOPE,styles['Subtitle']),Spacer(1,65),Paragraph('Университет: ______________________________<br/>Выполнили: ________________________________<br/>Группа: ___________________________________<br/>Преподаватель: ____________________________',styles['Body']),Spacer(1,45),Paragraph('Версия '+VERSION+' · '+DATE+'<br/>Санкт-Петербург, 2026',styles['Subtitle']),PageBreak()]
     story.append(Paragraph('Содержание',ParagraphStyle('TocTitle',parent=styles['H1'])))
     toc=TableOfContents();toc.levelStyles=[ParagraphStyle('TOC1',fontName='Arial-Bold',fontSize=10,leading=16,spaceBefore=8),ParagraphStyle('TOC2',fontName='Arial',fontSize=9,leading=13,leftIndent=12,firstLineIndent=0,spaceBefore=2)]
-    story.append(toc)
+    story.extend([toc,PageBreak()])
     for _,text in docs:
-        for kind,val in blocks(text):
+        elements=list(blocks(text))
+        paired_index=-1
+        for index,(kind,val) in enumerate(elements):
+            if index==paired_index:
+                continue
+            next_kind=elements[index+1][0] if index+1<len(elements) else None
             if kind=='heading':
                 lev,title=val
-                if lev==1:story.append(PageBreak())
+                if lev==1:story.append(CondPageBreak(195))
                 elif title.startswith(('UC-01.','UC-03.','UC-04.')):story.append(CondPageBreak(225))
-                story.append(Paragraph(rich(title),styles['H'+str(min(lev,3))]))
+                heading=styles['H'+str(min(lev,3))]
+                if next_kind=='table':
+                    story.append(CondPageBreak(108))
+                    heading=ParagraphStyle(heading.name,parent=heading,keepWithNext=False)
+                story.append(Paragraph(rich(title),heading))
             elif kind=='table':
                 rows=[[Paragraph(rich(t),styles['Header' if i==0 else 'Cell']) for t in row] for i,row in enumerate(val)]
                 tab=LongTable(rows,colWidths=widths(val,W-2*margin),repeatRows=1,hAlign='LEFT',splitByRow=1)
@@ -289,25 +315,44 @@ def pdf(docs):
                     ('BACKGROUND',(0,0),(-1,0),colors.HexColor('#E7EFF6')),
                     ('GRID',(0,0),(-1,-1),.4,colors.HexColor('#B6C4D0')),
                     ('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),5),('RIGHTPADDING',(0,0),(-1,-1),5),
-                    ('TOPPADDING',(0,0),(-1,-1),5),('BOTTOMPADDING',(0,0),(-1,-1),5),
+                    ('TOPPADDING',(0,0),(-1,-1),4),('BOTTOMPADDING',(0,0),(-1,-1),4),
                     ('ROWBACKGROUNDS',(0,1),(-1,-1),[colors.white,colors.HexColor('#F8FAFC')]),
                 ]))
                 story.extend([tab,Spacer(1,10)])
             elif kind=='image':
                 caption,path=val
-                story.extend([NextPageTemplate('Landscape'),PageBreak()])
-                with pymupdf.open(str((OUT/path).with_suffix('.pdf'))) as im:w,h=im[0].rect.width,im[0].rect.height
-                factor=min((LW-70)/w,(LH-140)/h)
-                story.append(Image(str(OUT/path),width=w*factor,height=h*factor))
-                story.append(Paragraph(caption,styles['Caption']))
-                story.extend([NextPageTemplate('Portrait'),PageBreak()])
+                w,h=figure_dimensions(path)
+                tall=h>1.25*w
+                width,height=A3 if tall else (LW,LH)
+                story.extend([NextPageTemplate('TallDiagram' if tall else 'Landscape'),PageBreak()])
+                figures=[(caption,path,w,h)]
+                if next_kind=='image' and Path(path).stem=='04_c1_context':
+                    other_caption,other_path=elements[index+1][1]
+                    ow,oh=figure_dimensions(other_path)
+                    if Path(other_path).stem.startswith('04_') and oh<=1.25*ow:
+                        figures.append((other_caption,other_path,ow,oh))
+                        paired_index=index+1
+                available_width=(width-70)/len(figures)
+                cells=[]
+                for label,filename,fw,fh in figures:
+                    factor=min((available_width-14)/fw,(height-145)/fh)
+                    cells.append([
+                        Image(str(OUT/filename),width=fw*factor,height=fh*factor),
+                        Paragraph(label,styles['Caption']),
+                    ])
+                story.append(LongTable([cells],colWidths=[available_width]*len(figures),
+                                       style=[('VALIGN',(0,0),(-1,-1),'TOP'),
+                                              ('ALIGN',(0,0),(-1,-1),'CENTER')]))
+                last_index=max(index,paired_index)
+                if last_index+1==len(elements) or elements[last_index+1][0]!='image':
+                    story.extend([NextPageTemplate('Portrait'),PageBreak()])
             elif kind=='bullet':story.append(Paragraph('• '+rich(val),styles['Body']))
             else:story.append(Paragraph(rich(val),styles['Body']))
     doc.multiBuild(story)
 
 
 def package_and_check(docs):
-    combined='# '+TITLE+'\n\nСпецификация требований к ПО. Итерации 1–3 и 5. Версия 2.0. '+DATE+'\n\n'
+    combined='# '+TITLE+'\n\nСпецификация требований к ПО. '+SCOPE+'. Версия '+VERSION+'. '+DATE+'\n\n'
     combined+='\n\n'.join(t for _,t in docs)
     (OUT/(BASENAME+'.md')).write_text(combined,encoding='utf-8')
     with zipfile.ZipFile(OUT/'diagrams_sources.zip','w',compression=zipfile.ZIP_DEFLATED) as z:

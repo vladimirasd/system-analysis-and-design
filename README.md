@@ -2,7 +2,7 @@
 
 Курсовой проект по системному анализу и проектированию.
 
-Комплект итераций 1–3 и 5 с правками от 30 ноября 2026 года: **[coursework/README.md](coursework/README.md)**. Итерация 4 оформляется отдельно.
+Комплект итераций 1–5 от 1 декабря 2026 года. [Состав комплекта](coursework/README.md)
 
 - [Отчёт Word](coursework/requirements_specification.docx)
 - [Отчёт PDF](coursework/requirements_specification.pdf)
@@ -10,6 +10,8 @@
 - [Карта стейкхолдеров](stakeholders.md)
 - [План выявления требований](requirements_plan.md)
 - [Бизнес-требования](business_requirements.md)
+- [Архитектура и поведение](coursework/04_iteration_4.md)
+- [Нефункциональные требования](coursework/05_iteration_5.md)
 
 Пользовательские материалы «Сис анал.pdf», «Сис анал(1).pdf» и «sec(2).drawio» сохранены в корне. В комплекте два разных процесса TO-BE, три подробных UC, 84 связанных с действиями FR и 26 NFR для общей системы, веба и десктопа.
 

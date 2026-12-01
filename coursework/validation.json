@@ -1,6 +1,6 @@
 {
-  "version": "2.0",
-  "pdf_pages": 39,
+  "version": "3.0",
+  "pdf_pages": 40,
   "requirements": 84,
   "main_steps": 36,
   "alternative_steps": 25,
@@ -24,6 +24,10 @@
       842
     ],
     [
+      842,
+      1191
+    ],
+    [
       1191,
       842
     ]
@@ -34,8 +38,9 @@
     "UML: 15 use cases, correct include/extend counts, explicit UC-15 associations for all five human roles; all Drawio graph references resolve",
     "UC template order and numbered alternative paths verified; 36 main + 25 alternative + 23 exception actions have exactly 84 FR references and 84 FR rows; no UI elements or implementation protocols in scenarios",
     "NFR: 14 common, 5 web and 7 desktop entries; acceptance environment and verification methods included",
-    "Word: readable OOXML, four embedded diagrams and all required chapter markers",
-    "Archive: original user BPMN preserved byte-for-byte, editable sources of both processes and both UML views included",
+    "Architecture: C1/C2/C3 and UML class/sequence sources and renders present, seven classes, UC-04 branches with commit and rollback",
+    "Word: readable OOXML, nine embedded diagrams and all required chapter markers",
+    "Archive: original user BPMN and all editable architecture sources match the files on disk",
     "All local Markdown links and figure references resolve",
     "PDF: Cyrillic extraction and current version/date verified; no empty pages or text outside page bounds"
   ],
