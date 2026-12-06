@@ -207,12 +207,6 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="note_0" parent="1" vertex="1" value="Один экземпляр процесса — один выбор заведения. XOR-развилки имеют отдельные XOR-слияния. При пустом результате повторяется поиск." style="text;whiteSpace=wrap;html=0;align=left;fontSize=17;">
-          <mxGeometry x="50" y="940" width="2305" height="55" as="geometry" />
-        </mxCell>
-        <mxCell id="note_1" parent="1" vertex="1" value="Показан нормальный бизнес-процесс: технические отказы, проверки ошибок и недоступность внешних сервисов описаны в UC и NFR." style="text;whiteSpace=wrap;html=0;align=left;fontSize=17;">
-          <mxGeometry x="50" y="975" width="2305" height="55" as="geometry" />
-        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
