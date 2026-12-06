@@ -136,18 +136,6 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="F14" parent="1" edge="1" source="Result" target="End" value="" style="edgeStyle=none;rounded=0;html=0;fontSize=15;labelBackgroundColor=#ffffff;strokeColor=#23364d;endArrow=block;endFill=1;exitX=1.000000;exitY=0.472973;exitDx=0;exitDy=0;entryX=0.000000;entryY=0.500000;entryDx=0;entryDy=0;">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="note_0" parent="1" vertex="1" value="Бизнес-развилка: допустимый отзыв публикуется и влияет на рейтинг; отклонённый сохраняется с причиной и не влияет на рейтинг." style="text;whiteSpace=wrap;html=0;align=left;fontSize=17;">
-          <mxGeometry x="50" y="890" width="2305" height="55" as="geometry" />
-        </mxCell>
-        <mxCell id="note_1" parent="1" vertex="1" value="Взаимоисключающие ветви объединены перед предоставлением результата автору. На диаграмме одно начало и одно общее завершение." style="text;whiteSpace=wrap;html=0;align=left;fontSize=17;">
-          <mxGeometry x="50" y="925" width="2305" height="55" as="geometry" />
-        </mxCell>
-        <mxCell id="note_2" parent="1" vertex="1" value="Технические ошибки и повторные попытки исключены из BPMN; их проверяемые реакции заданы в UC-03, UC-04 и NFR." style="text;whiteSpace=wrap;html=0;align=left;fontSize=17;">
-          <mxGeometry x="50" y="960" width="2305" height="55" as="geometry" />
-        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
