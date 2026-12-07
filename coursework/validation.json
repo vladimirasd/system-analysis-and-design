@@ -1,48 +1,28 @@
 {
-  "version": "3.0",
-  "pdf_pages": 40,
-  "requirements": 84,
-  "main_steps": 36,
-  "alternative_steps": 25,
-  "exception_reactions": 23,
-  "nonfunctional_requirements": 26,
-  "bpmn_processes": 2,
-  "detailed_use_cases": [
+  "pdf_pages": 39,
+  "requirements": 108,
+  "nonfunctional_requirements": 30,
+  "use_cases": [
     "UC-01",
+    "UC-02",
     "UC-03",
-    "UC-04"
+    "UC-04",
+    "UC-05",
+    "UC-06",
+    "UC-07",
+    "UC-08",
+    "UC-09",
+    "UC-10",
+    "UC-11",
+    "UC-12",
+    "UC-13",
+    "UC-14",
+    "UC-15"
   ],
-  "stakeholders": 19,
   "main_business_requirements": [
     "BR-01",
     "BR-02",
-    "BR-04"
-  ],
-  "pdf_page_sizes": [
-    [
-      595,
-      842
-    ],
-    [
-      842,
-      1191
-    ],
-    [
-      1191,
-      842
-    ]
-  ],
-  "note": "Checks concern documents and diagram structure; no application implementation is claimed.",
-  "checks": [
-    "Two TO-BE BPMN models: one start/end each, no technical error branches, separate XOR splits/merges, all nodes reachable and able to finish; rejection does not update rating",
-    "UML: 15 use cases, correct include/extend counts, explicit UC-15 associations for all five human roles; all Drawio graph references resolve",
-    "UC template order and numbered alternative paths verified; 36 main + 25 alternative + 23 exception actions have exactly 84 FR references and 84 FR rows; no UI elements or implementation protocols in scenarios",
-    "NFR: 14 common, 5 web and 7 desktop entries; acceptance environment and verification methods included",
-    "Architecture: C1/C2/C3 and UML class/sequence sources and renders present, seven classes, UC-04 branches with commit and rollback",
-    "Word: readable OOXML, nine embedded diagrams and all required chapter markers",
-    "Archive: original user BPMN and all editable architecture sources match the files on disk",
-    "All local Markdown links and figure references resolve",
-    "PDF: Cyrillic extraction and current version/date verified; no empty pages or text outside page bounds"
+    "BR-03"
   ],
   "bpmn_models": {
     "02_review_process.bpmn": {
@@ -55,5 +35,18 @@
       "starts": 1,
       "ends": 1
     }
-  }
+  },
+  "presentation_slides": 7,
+  "checks": [
+    "Two TO-BE BPMN models: one start/end each, separate XOR splits/merges, reachable nodes in the correct horizontal lanes; rejection preserves rating",
+    "UML: 15 use cases, correct include/extend counts, explicit UC-15 associations for all five human roles; all Drawio graph references resolve",
+    "All 15 use cases have specifications and FR coverage. The detailed template retains 84 labeled actions, with 24 additional requirements for the other 12 cases",
+    "NFR: 18 common, 5 web and 7 desktop entries with verification methods",
+    "Architecture: C1/C2/C3 and UML class/sequence sources and renders present, seven classes, UC-04 branches with commit and rollback",
+    "Word: glossary, conclusion, continuous SMART goals, 15 use cases, FR/NFR counts and categories, RPO ≤ 1 hour, updated embedded BPMN",
+    "Archive: original user BPMN and all editable architecture sources match the files on disk",
+    "All local Markdown links and figure references resolve",
+    "Word and PDF: section and subsection numbers agree with the PDF bookmarks; PDF table of contents links resolve",
+    "Defense presentation: seven slides in PowerPoint and PDF, speaker notes and BPMN slide included"
+  ]
 }

@@ -98,7 +98,7 @@
       <bpmn:incoming>F12</bpmn:incoming>
       <bpmn:outgoing>F13</bpmn:outgoing>
     </bpmn:intermediateThrowEvent>
-    <bpmn:serviceTask id="Route" name="Получить маршрут от исходной точки к заведению">
+    <bpmn:serviceTask id="Route" name="Запросить маршрут от исходной точки к заведению">
       <bpmn:incoming>F14</bpmn:incoming>
       <bpmn:outgoing>F16</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -286,11 +286,11 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F15_di" bpmnElement="F15">
         <di:waypoint x="1555" y="200" />
-        <di:waypoint x="1555" y="155" />
-        <di:waypoint x="2155" y="155" />
+        <di:waypoint x="1555" y="164" />
+        <di:waypoint x="2155" y="164" />
         <di:waypoint x="2155" y="200" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1835" y="126" width="90" height="35" />
+          <dc:Bounds x="1835" y="162" width="90" height="35" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="F16_di" bpmnElement="F16">

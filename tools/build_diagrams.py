@@ -54,9 +54,11 @@ class Drawing:
         for n in self.nodes:
             kind=n['kind']
             style = f'whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fillColor={n["color"]};strokeColor=#23364d;'
-            if kind in ('pool','lane','blackbox'):
-                style += 'swimlane;horizontal=0;startSize=42;fontStyle=1;'
-                if kind=='blackbox': style += 'startSize=0;'
+            if kind == 'lane':
+                style += f'swimlane;horizontal=1;startSize=31;align=left;spacingLeft=14;fontStyle=1;swimlaneFillColor={n["color"]};'
+            elif kind in ('pool','blackbox'):
+                style += 'rounded=0;fontStyle=1;'
+                if kind == 'pool': style += 'noLabel=1;'
             elif kind in ('start','end','catch','message_start','intermediate'):
                 style += ('shape=doubleEllipse;' if kind in ('catch','intermediate') else 'ellipse;')
                 style += 'aspect=fixed;verticalLabelPosition=bottom;verticalAlign=top;labelBackgroundColor=#ffffff;'
@@ -141,10 +143,9 @@ class Drawing:
             c.rect(x,self.h-y-h,w,h,fill=1,stroke=1)
             if n['kind']=='boundary':text(x+18,y+28,n['text'],21,True,'left')
             elif n['kind']=='blackbox':text(x+w/2,y+h/2+6,n['text'],20,True)
-            else:
-                line([(x+42,y),(x+42,y+h)],width=1.2,color='#7c8d9d')
-                c.saveState();c.translate(x+28,self.h-(y+h/2));c.rotate(90)
-                c.setFont('Arial-Bold',16);c.setFillColor(HexColor('#172e46'));c.drawCentredString(0,0,n['text']);c.restoreState()
+            elif n['kind']=='lane':
+                line([(x,y+31),(x+w,y+31)],width=1.2,color='#7c8d9d')
+                text(x+16,y+22,n['text'],18,True,'left')
         for ed in self.edges:
             pts=ed['points'];k=ed['kind']
             line(pts,[7,5] if k in ('message','include','extend') else None,width=1.5)
@@ -274,6 +275,14 @@ def use_cases():
 
 
 if __name__=='__main__':
-    from revision_diagrams import build
-    build(Drawing,OUT);use_cases()
-    print('Generated two TO-BE BPMN processes, functional and authentication UML views, editable sources, PDF and PNG.')
+    import argparse
+    from revision_diagrams import build, review, search
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--bpmn-only', action='store_true', help='Render the two TO-BE BPMN models without regenerating the UML views.')
+    if parser.parse_args().bpmn_only:
+        search(Drawing, OUT)
+        review(Drawing, OUT)
+    else:
+        build(Drawing, OUT)
+        use_cases()
