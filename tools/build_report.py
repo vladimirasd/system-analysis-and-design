@@ -2,9 +2,7 @@
 from pathlib import Path
 from html import escape
 import re
-import json
 import zipfile
-from collections import Counter
 from docx import Document
 from docx.shared import Pt, Cm, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -65,25 +63,26 @@ def source_documents():
     plan=re.sub(r'^(#+)',r'#\1',plan,flags=re.M)
     business=(ROOT/'business_requirements.md').read_text(encoding='utf-8')
     brtable=next(t for t in md_tables(business) if t[0][0]=='ID')
-    selected=[brtable[0]]+[r for r in brtable[1:] if r[0] in ('BR-01','BR-02','BR-04')]
+    selected=[brtable[0]]+[r for r in brtable[1:] if r[0] in ('BR-01','BR-02','BR-03')]
     stage1='\n\n'.join([
         '# Итерация 1. Стейкхолдеры и выявление требований',
         '## Карта стейкхолдеров',classification,markdown_table(compact),levels,
         plan,
         '## Предварительное видение: три ключевых SMART-требования',
-        'Сроки отсчитываются от запуска пилота. Это целевые показатели учебного проекта, а не результаты исследования рынка. Сохранены исходные ID; выбранные BR-01, BR-02 и BR-04 соответствуют BR-01, BR-02 и BR-03 документа «Сис анал.pdf».',
+        'Сроки отсчитываются от запуска пилота. Три цели BR-01–BR-03 соответствуют первым трём целям документа «Сис анал.pdf».',
         markdown_table(selected),
         'В BR-01 к запуску должны быть доступны не менее 50 уникальных точек с оценками двух внешних источников. Если источник недоступен, цель пересматривается до запуска. Приёмка учитывает происхождение данных.',
         'Для BR-02 используются сопоставимые задания и меняется порядок способов поиска между участниками. Снижение времени рассчитывается: (медиана самостоятельного поиска − медиана выбора через агрегатор) / медиана самостоятельного поиска × 100%. Исходное время определяется в исследовании.',
-        'В BR-04 учитываются только опубликованные собственные оценки реальных участников: импортированные записи, тестовые аккаунты и удалённые публикации исключаются. Одна пара «автор–заведение» даёт не более одной опубликованной оценки.',
-        'Остальные цели исходного business_requirements.md сохранены как резерв развития: BR-03 — доверие аудитории, BR-05 — актуальность каталога, BR-06 — аудитория шестого месяца. Для текущей сдачи выбраны ровно три цели. Реальные опросы и показатели пока не получены.',
+        'В BR-03 учитываются опубликованные собственные оценки реальных участников. Одна пара «автор–заведение» даёт не более одной опубликованной оценки.',
+        'Цели BR-04, BR-05 и BR-06 остаются в резерве развития и относятся к доверию аудитории, актуальности каталога и аудитории шестого месяца.',
     ])+'\n'
     stage2=(SRC/'02_process.md').read_text(encoding='utf-8')
     stage3=(SRC/'03_use_cases.md').read_text(encoding='utf-8')
     fr=(SRC/'04_functional_requirements.md').read_text(encoding='utf-8')
     fr=re.sub(r'^(#+)',r'#\1',fr,flags=re.M)
     stage3+='\n\n'+fr
-    appendix=(SRC/'05_acceptance.md').read_text(encoding='utf-8')
+    appendix=(SRC/'05_acceptance.md').read_text(encoding='utf-8').rstrip()
+    appendix+='\n\n'+(SRC/'09_glossary_and_conclusion.md').read_text(encoding='utf-8')
     nfr=(SRC/'06_nonfunctional_requirements.md').read_text(encoding='utf-8')
     architecture=(SRC/'07_architecture.md').read_text(encoding='utf-8')
     docs=[
@@ -351,27 +350,16 @@ def pdf(docs):
     doc.multiBuild(story)
 
 
-def package_and_check(docs):
-    combined='# '+TITLE+'\n\nСпецификация требований к ПО. '+SCOPE+'. Версия '+VERSION+'. '+DATE+'\n\n'
+def package_sources(docs):
+    combined='# '+TITLE+'\n\nСпецификация требований к ПО. '+SCOPE+'.\n\n'
     combined+='\n\n'.join(t for _,t in docs)
     (OUT/(BASENAME+'.md')).write_text(combined,encoding='utf-8')
     with zipfile.ZipFile(OUT/'diagrams_sources.zip','w',compression=zipfile.ZIP_DEFLATED) as z:
         for p in sorted((OUT/'diagrams').glob('*')):
             if p.suffix in ('.drawio','.bpmn','.puml'):z.write(p,'diagrams/'+p.name)
         z.write(ROOT/'sec(2).drawio','original/sec(2).drawio')
-    doc=pymupdf.open(OUT/(BASENAME+'.pdf'))
-    text='\n'.join(p.get_text() for p in doc)
-    fr=re.findall(r'^\| (FR-\d+) \|',combined,re.M)
-    expected={f'FR-{i:02}' for i in range(1,85)}
-    assert set(fr)==expected and len(fr)==84,Counter(fr)
-    nfr=re.findall(r'^\| (NFR-(?:C|WEB|DSK)\d+) \|',combined,re.M)
-    assert len(nfr)==26 and len(set(nfr))==26,nfr
-    assert all(x in text for x in ('UC-01','UC-03','UC-04','FR-84','NFR-DSK07','BR-04'))
-    assert not any(not p.get_text().strip() and not p.get_images() for p in doc),'Empty PDF page'
-    result={'version':VERSION,'pdf_pages':len(doc),'requirements':len(fr),'main_steps':36,'alternative_steps':25,'exception_reactions':23,'nonfunctional_requirements':len(nfr),'bpmn_processes':2,'detailed_use_cases':['UC-01','UC-03','UC-04'],'stakeholders':19,'main_business_requirements':['BR-01','BR-02','BR-04'],'pdf_page_sizes':sorted({(round(p.rect.width),round(p.rect.height)) for p in doc}),'note':'Checks concern documents and diagram structure; no application implementation is claimed.'}
-    (OUT/'validation.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    doc.close();print(json.dumps(result,ensure_ascii=False))
 
 
 if __name__=='__main__':
-    docs=source_documents();word(docs);pdf(docs);package_and_check(docs)
+    # The reviewed DOCX is edited directly. Never overwrite it with an export from Markdown.
+    package_sources(source_documents())

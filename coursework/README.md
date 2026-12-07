@@ -1,14 +1,16 @@
 # Спецификация требований к агрегатору шавермы
 
-Итерации 1–5, версия 3.0 от 1 декабря 2026 года. Комплект включает архитектуру и поведение системы, а также проверяемые NFR для обоих клиентов.
+Комплект итераций 1–5 включает спецификацию, модели процессов и архитектуры и презентацию защиты.
 
 ## Что открыть
 
 - [requirements_specification.docx](requirements_specification.docx) — основной редактируемый отчёт для сдачи.
 - [requirements_specification.pdf](requirements_specification.pdf) — версия для просмотра с оглавлением и закладками.
+- [defense_presentation.pptx](defense_presentation.pptx) — презентация из семи слайдов с заметками докладчика.
+- [defense_presentation.pdf](defense_presentation.pdf) — версия презентации для просмотра.
 - [diagrams_sources.zip](diagrams_sources.zip) — редактируемые диаграммы и неизменённый пользовательский BPMN-исходник.
 
-Word и PDF собраны из одних текстов. Номера страниц могут различаться. Диаграммы размещены на листах A3, остальные страницы используют A4. На титульном листе оставлены поля для ФИО, группы, вуза и преподавателя.
+PDF экспортирован из редактируемого Word. Оглавление показывает номера страниц разделов и подразделов. Крупные диаграммы размещены на листах A3, остальные страницы используют A4.
 
 ## По этапам
 
@@ -16,9 +18,9 @@ Word и PDF собраны из одних текстов. Номера стра
 | --- | --- | --- |
 | 1 | Карта 19 стейкхолдеров, план выявления, три SMART-цели с ценностью для оператора бизнеса | [01_iteration_1.md](01_iteration_1.md) |
 | 2 | Два процесса TO-BE: поиск и выбор; публикация и модерация отзыва | [02_iteration_2.md](02_iteration_2.md) |
-| 3 | 15 вариантов использования, три детальных UC по шаблону; 84 действия и 84 связанных FR | [03_iteration_3.md](03_iteration_3.md) |
+| 3 | Спецификации всех 15 UC и 108 FR с приёмочными примерами | [03_iteration_3.md](03_iteration_3.md) |
 | 4 | C1, C2, C3, семь классов и последовательность модерации UC-04 | [04_iteration_4.md](04_iteration_4.md) |
-| 5 | 26 измеримых NFR: общие, веб и десктоп | [05_iteration_5.md](05_iteration_5.md) |
+| 5 | 30 измеримых NFR для общей системы, веба и десктопа | [05_iteration_5.md](05_iteration_5.md) |
 
 Дополнительно: [видение и правила](00_introduction.md), [чек-лист и глоссарий](06_appendix.md), [полный текст Markdown](requirements_specification.md).
 
@@ -36,17 +38,17 @@ Word и PDF собраны из одних текстов. Номера стра
 
 Файлы .drawio открываются в diagrams.net, .bpmn — в редакторе BPMN, .puml — в PlantUML. В каждом сквозном BPMN процессе роли разделены дорожками; карты вынесены в закрытый пул. Развилки и слияния разделены, у каждого процесса одно начало и одно завершение. Технические ошибки описаны в UC и NFR. Выбор источников оценок и поставщика карт пока открыт.
 
-## Воспроизведение сборки
+## Обновление исходников
 
 Из корня D:\sad в PowerShell:
 
 ```powershell
 uv venv .venv
 uv pip install --python .venv\Scripts\python.exe -r tools\requirements.txt
-.venv\Scripts\python.exe -X utf8 tools\build_diagrams.py
+.venv\Scripts\python.exe -X utf8 tools\build_diagrams.py --bpmn-only
 .venv\Scripts\python.exe -X utf8 tools\build_architecture.py .venv\plantuml-1.2025.10.jar
 .venv\Scripts\python.exe -X utf8 tools\build_report.py
 .venv\Scripts\python.exe -X utf8 tools\validate_deliverables.py
 ```
 
-Сборка использует Arial из C:\Windows\Fonts. Для build_architecture.py нужны Java и локальный [PlantUML 1.2025.10](https://repo.maven.apache.org/maven2/net/sourceforge/plantuml/plantuml/1.2025.10/plantuml-1.2025.10.jar), который указан аргументом. Исходники архитектуры лежат в diagrams/04_*.puml, описания итераций в sources/. Сценарии и связанные FR редактируются в tools/revision_content.py, модели процессов в tools/revision_diagrams.py. Результаты проверки документов доступны в [validation.json](validation.json).
+Отчёт редактируется в Word. После правок обновите поля оглавления и экспортируйте PDF. Сборка исходников использует Arial из C:\Windows\Fonts. Для build_architecture.py нужны Java и локальный [PlantUML 1.2025.10](https://repo.maven.apache.org/maven2/net/sourceforge/plantuml/plantuml/1.2025.10/plantuml-1.2025.10.jar), который указан аргументом. Исходники архитектуры лежат в diagrams/04_*.puml, описания итераций в sources/. Сценарии и FR редактируются в tools/revision_content.py и sources/08_supplemental_use_cases.md, модели процессов в tools/revision_diagrams.py. Результаты проверки доступны в [validation.json](validation.json).

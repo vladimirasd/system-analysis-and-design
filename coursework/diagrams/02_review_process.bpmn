@@ -56,7 +56,7 @@
       <bpmn:incoming>F8</bpmn:incoming>
       <bpmn:outgoing>F9</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Reject" name="Зафиксировать отказ и его причину">
+    <bpmn:serviceTask id="Reject" name="Сохранить статус и причину">
       <bpmn:incoming>F10</bpmn:incoming>
       <bpmn:outgoing>F11</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -78,7 +78,7 @@
       <bpmn:outgoing>F6</bpmn:outgoing>
       <bpmn:outgoing>F7</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:userTask id="Reason" name="Указать причину отклонения">
+    <bpmn:userTask id="Reason" name="Отклонить отзыв и указать причину">
       <bpmn:incoming>F7</bpmn:incoming>
       <bpmn:outgoing>F10</bpmn:outgoing>
     </bpmn:userTask>

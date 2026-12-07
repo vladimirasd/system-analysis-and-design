@@ -62,6 +62,21 @@ def bpmn(file):
         assert (a in nodes and b in participants) or (b in nodes and a in participants)
     lane_refs=[x.text for x in p.findall('.//b:flowNodeRef',NS)]
     assert set(lane_refs)==set(nodes) and len(lane_refs)==len(nodes)
+    assignments = {
+        ref.text: lane.attrib['id']
+        for lane in p.findall('.//b:lane', NS)
+        for ref in lane.findall('b:flowNodeRef', NS)
+    }
+    required = ({'Adjust':'VisitorLane', 'Choose':'VisitorLane', 'ReadRoute':'VisitorLane', 'Route':'SystemLane'}
+                if file.stem == '02_search_process'
+                else {'Moderate':'ModeratorLane', 'Reason':'ModeratorLane', 'Reject':'SystemLane'})
+    assert all(assignments.get(node) == lane for node, lane in required.items()), (file, assignments)
+    shapes = {x.attrib['bpmnElement']:x for x in root.iter() if x.tag.endswith('}BPMNShape')}
+    for node, lane in assignments.items():
+        assert shapes[lane].attrib.get('isHorizontal') == 'true'
+        x, y, w, h = (float(shapes[lane][0].attrib[k]) for k in ('x','y','width','height'))
+        xx, yy, ww, hh = (float(shapes[node][0].attrib[k]) for k in ('x','y','width','height'))
+        assert x <= xx <= xx+ww <= x+w and y <= yy <= yy+hh <= y+h, (file, lane, node)
     if file.stem=='02_review_process':
         paths=[]
         def walk(n,path):
@@ -85,7 +100,7 @@ def validate():
     diagrams=sorted((OUT/'diagrams').glob('*.bpmn'))
     assert len(diagrams)==2
     model_checks={f.name:bpmn(f) for f in diagrams}
-    checks.append('Two TO-BE BPMN models: one start/end each, no technical error branches, separate XOR splits/merges, all nodes reachable and able to finish; rejection does not update rating')
+    checks.append('Two TO-BE BPMN models: one start/end each, separate XOR splits/merges, reachable nodes in the correct horizontal lanes; rejection preserves rating')
     for file in (OUT/'diagrams').glob('*.drawio'):
         cells=E.parse(file).getroot().findall('.//mxCell');ids={c.attrib['id'] for c in cells}
         assert len(ids)==len(cells)
@@ -111,9 +126,13 @@ def validate():
     fr=(OUT/'sources/04_functional_requirements.md').read_text(encoding='utf-8')
     action_refs=re.findall(r'\((FR-\d+)\)',uc)
     fr_rows=re.findall(r'^\| (FR-\d+) \|',fr,re.M)
-    expected={f'FR-{i:02}' for i in range(1,85)}
+    expected={f'FR-{i:02}' for i in range(1,109)}
     assert set(action_refs)==set(fr_rows)==expected
-    assert len(action_refs)==len(fr_rows)==84
+    assert len(action_refs)==len(fr_rows)==108
+    cases = {f'UC-{i:02}' for i in range(1, 16)}
+    defined = re.findall(r'^#{2,3} (UC-\d+)\. ', uc, re.M)
+    covered = set(re.findall(r'^\| FR-\d+ \| .*? \| (UC-\d+),', fr, re.M))
+    assert len(defined) == 15 and set(defined) == covered == cases
     assert not re.search(r'кнопк|нажат|REST|JSON|gRPC|SQL|ClickHouse|Redis|API|идентификатор запроса',uc,re.I)
     for c in CASES:
         chunk=uc.split('## '+c['id']+'. ',1)[1]
@@ -125,12 +144,12 @@ def validate():
             assert re.fullmatch('[a-z]',branch['letter'])
             for i in range(1,len(branch['steps'])+1):assert f'| {branch["anchor"]}.{branch["letter"]}.{i} |' in chunk
             assert branch['continuation'] in chunk
-    checks.append('UC template order and numbered alternative paths verified; 36 main + 25 alternative + 23 exception actions have exactly 84 FR references and 84 FR rows; no UI elements or implementation protocols in scenarios')
+    checks.append('All 15 use cases have specifications and FR coverage. The detailed template retains 84 labeled actions, with 24 additional requirements for the other 12 cases')
     nfr=(OUT/'05_iteration_5.md').read_text(encoding='utf-8')
     found=re.findall(r'^\| (NFR-(C|WEB|DSK)\d+) \|',nfr,re.M)
-    assert len(found)==len(set(x[0] for x in found))==26
-    assert [sum(g==kind for _,g in found) for kind in ('C','WEB','DSK')]==[14,5,7]
-    checks.append('NFR: 14 common, 5 web and 7 desktop entries; acceptance environment and verification methods included')
+    assert len(found)==len(set(x[0] for x in found))==30
+    assert [sum(g==kind for _,g in found) for kind in ('C','WEB','DSK')]==[18,5,7]
+    checks.append('NFR: 18 common, 5 web and 7 desktop entries with verification methods')
     architecture=(OUT/'04_iteration_4.md').read_text(encoding='utf-8')
     assert re.findall(r'!\[[^]]+\]\(diagrams/(04_[^.]+)\.png\)',architecture)==list(DIAGRAMS)
     for name in DIAGRAMS:
@@ -144,16 +163,30 @@ def validate():
     assert all(value in sequence for value in ('UC-04','loop ','alt ','commit()','rollback()','REJECTED','PUBLISHED'))
     checks.append('Architecture: C1/C2/C3 and UML class/sequence sources and renders present, seven classes, UC-04 branches with commit and rollback')
     doc=Document(OUT/'requirements_specification.docx')
-    assert len(doc.inline_shapes)==4+len(DIAGRAMS)
-    for marker in ('UC-01.','UC-03.','UC-04.','FR-84','NFR-DSK07','Итерации 1–5','Итерация 4. Архитектура'):assert marker in doc._element.xml
-    checks.append('Word: readable OOXML, nine embedded diagrams and all required chapter markers')
+    assert len(doc._element.xpath('.//wp:inline | .//wp:anchor')) == 3+len(DIAGRAMS)
+    assert {p.text.split('.')[0] for p in doc.paragraphs if re.match(r'^UC-\d+\.',p.text)} == cases
+    for marker in ('Глоссарий','Заключение','FR-108','NFR-DSK07','152-ФЗ','Итерация 4. Архитектура'):
+        assert marker in doc._element.xml
+    table_rows = {row.cells[0].text.strip():[cell.text for cell in row.cells] for t in doc.tables for row in t.rows}
+    assert {key for key in table_rows if re.fullmatch(r'FR-\d+', key)} == expected
+    assert {key for key in table_rows if re.fullmatch(r'NFR-(?:C|WEB|DSK)\d+', key)} == {key for key, _ in found}
+    assert [key for key in table_rows if re.fullmatch(r'BR-\d+', key)] == ['BR-01','BR-02','BR-03']
+    assert 'не более 1 часа' in table_rows['NFR-C05'][2] and table_rows['NFR-C06'][1] == 'Reliability'
+    assert all(table_rows[f'NFR-C{i:02}'][1] == 'Security' for i in range(7,11))
+    assert table_rows['NFR-C13'][1] == 'Security / Compliance'
+    assert table_rows['NFR-C15'][1] == 'Maintainability' and table_rows['NFR-WEB01'][1] == 'Portability'
+    assert all(table_rows[f'NFR-C{i}'][1] == 'Compliance' for i in range(16,19))
+    with zipfile.ZipFile(OUT/'requirements_specification.docx') as word:
+        for number, name in enumerate(('02_search_process','02_review_process'), 1):
+            assert word.read(f'word/media/image{number}.png') == (OUT/'diagrams'/f'{name}.png').read_bytes()
+    checks.append('Word: glossary, conclusion, continuous SMART goals, 15 use cases, FR/NFR counts and categories, RPO ≤ 1 hour, updated embedded BPMN')
     with zipfile.ZipFile(OUT/'diagrams_sources.zip') as z:
         assert z.read('original/sec(2).drawio')==(ROOT/'sec(2).drawio').read_bytes()
         assert len([n for n in z.namelist() if n.endswith('.bpmn')])==2
         assert len(z.namelist())==9+len(DIAGRAMS)
-        for name in DIAGRAMS:
-            path='diagrams/'+name+'.puml'
-            assert z.read(path)==(OUT/path).read_bytes()
+        for path in z.namelist():
+            if path.startswith('diagrams/'):
+                assert z.read(path)==(OUT/path).read_bytes()
     checks.append('Archive: original user BPMN and all editable architecture sources match the files on disk')
     missing=[]
     for file in list(OUT.glob('*.md'))+list((OUT/'sources').glob('*.md'))+[ROOT/'README.md',ROOT/'stakeholders.md',ROOT/'requirements_plan.md']:
@@ -163,14 +196,33 @@ def validate():
     checks.append('All local Markdown links and figure references resolve')
     pdf=pymupdf.open(OUT/'requirements_specification.pdf')
     alltext='\n'.join(p.get_text() for p in pdf)
-    assert all(x in alltext for x in ('FR-84','NFR-DSK07','1 декабря 2026','C3. Модули серверного API'))
+    assert all(x in alltext for x in ('FR-108','NFR-DSK07','Деревянко','Евграфов','C3. Модули серверного API','Глоссарий','Заключение'))
     assert 30<=len(pdf)<=40,('expected report length 30–40 pages',len(pdf))
     for i,page in enumerate(pdf):
         assert page.get_text().strip() or page.get_images(),('empty page',i+1)
         for b in page.get_text('blocks'):
             assert b[0]>=-1 and b[1]>=-1 and b[2]<=page.rect.width+1 and b[3]<=page.rect.height+1,('outside page',i+1,b[:4])
-    checks.append('PDF: Cyrillic extraction and current version/date verified; no empty pages or text outside page bounds')
-    p=OUT/'validation.json';result=json.loads(p.read_text(encoding='utf-8'));result['checks']=checks;result['bpmn_models']=model_checks
+    pdf_toc = {' '.join(title.split()):page for level,title,page in pdf.get_toc() if level <= 2 and title != 'Содержание'}
+    printed_toc = {line.rsplit('..',1)[0].rstrip('.'):int(line.rsplit('..',1)[1])
+                   for line in pdf[1].get_text().splitlines() if re.search(r'\.\.\d+$',line)}
+    assert printed_toc == pdf_toc and len(pdf_toc) >= 30, (printed_toc, pdf_toc)
+    word_toc = {}
+    for paragraph in doc.paragraphs:
+        if paragraph._p.xpath('.//w:instrText[contains(text(), "PAGEREF CourseworkToc")]'):
+            title,number = paragraph.text.split('\t')
+            word_toc[title] = int(number)
+    assert word_toc == pdf_toc
+    assert len(pdf[1].get_links()) >= len(pdf_toc)
+    checks.append('Word and PDF: section and subsection numbers agree with the PDF bookmarks; PDF table of contents links resolve')
+    with zipfile.ZipFile(OUT/'defense_presentation.pptx') as deck, pymupdf.open(OUT/'defense_presentation.pdf') as preview:
+        assert len(preview) == sum(bool(re.fullmatch(r'ppt/slides/slide\d+\.xml', name)) for name in deck.namelist()) == 7
+        assert sum(bool(re.fullmatch(r'ppt/notesSlides/notesSlide\d+\.xml', name)) for name in deck.namelist()) == 7
+        assert 'Поиск и выбор заведения' in preview[3].get_text() and preview[3].get_images()
+    checks.append('Defense presentation: seven slides in PowerPoint and PDF, speaker notes and BPMN slide included')
+    p=OUT/'validation.json'
+    result = {'pdf_pages':len(pdf), 'requirements':len(expected), 'nonfunctional_requirements':len(found),
+              'use_cases':sorted(cases), 'main_business_requirements':['BR-01','BR-02','BR-03'],
+              'bpmn_models':model_checks, 'presentation_slides':7, 'checks':checks}
     p.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,ensure_ascii=False,indent=2))
 
