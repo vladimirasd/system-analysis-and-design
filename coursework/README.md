@@ -6,7 +6,7 @@
 
 - [requirements_specification.docx](requirements_specification.docx) — основной редактируемый отчёт для сдачи.
 - [requirements_specification.pdf](requirements_specification.pdf) — версия для просмотра с оглавлением и закладками.
-- [defense_presentation.pptx](defense_presentation.pptx) — презентация из семи слайдов с заметками докладчика.
+- [defense_presentation.pptx](defense_presentation.pptx) — десять слайдов с заметками докладчика на 6 минут 55 секунд.
 - [defense_presentation.pdf](defense_presentation.pdf) — версия презентации для просмотра.
 - [diagrams_sources.zip](diagrams_sources.zip) — редактируемые диаграммы и неизменённый пользовательский BPMN-исходник.
 

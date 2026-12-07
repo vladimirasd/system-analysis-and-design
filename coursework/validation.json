@@ -36,7 +36,7 @@
       "ends": 1
     }
   },
-  "presentation_slides": 7,
+  "presentation_slides": 10,
   "checks": [
     "Two TO-BE BPMN models: one start/end each, separate XOR splits/merges, reachable nodes in the correct horizontal lanes; rejection preserves rating",
     "UML: 15 use cases, correct include/extend counts, explicit UC-15 associations for all five human roles; all Drawio graph references resolve",
@@ -47,6 +47,6 @@
     "Archive: original user BPMN and all editable architecture sources match the files on disk",
     "All local Markdown links and figure references resolve",
     "Word and PDF: section and subsection numbers agree with the PDF bookmarks; PDF table of contents links resolve",
-    "Defense presentation: seven slides in PowerPoint and PDF, speaker notes and BPMN slide included"
+    "Defense presentation: ten slides in both formats, both BPMN processes and speaker notes totaling 6:55"
   ]
 }

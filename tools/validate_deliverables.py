@@ -215,14 +215,24 @@ def validate():
     assert len(pdf[1].get_links()) >= len(pdf_toc)
     checks.append('Word and PDF: section and subsection numbers agree with the PDF bookmarks; PDF table of contents links resolve')
     with zipfile.ZipFile(OUT/'defense_presentation.pptx') as deck, pymupdf.open(OUT/'defense_presentation.pdf') as preview:
-        assert len(preview) == sum(bool(re.fullmatch(r'ppt/slides/slide\d+\.xml', name)) for name in deck.namelist()) == 7
-        assert sum(bool(re.fullmatch(r'ppt/notesSlides/notesSlide\d+\.xml', name)) for name in deck.namelist()) == 7
-        assert 'Поиск и выбор заведения' in preview[3].get_text() and preview[3].get_images()
-    checks.append('Defense presentation: seven slides in PowerPoint and PDF, speaker notes and BPMN slide included')
+        presentation_slides = len(preview)
+        count = sum(bool(re.fullmatch(r'ppt/slides/slide\d+\.xml', name)) for name in deck.namelist())
+        assert presentation_slides == count == 10
+        notes = [deck.read(f'ppt/notesSlides/notesSlide{i}.xml').decode('utf-8') for i in range(1, count+1)]
+        times = [re.search(r'\b(\d+:\d\d)–(\d+:\d\d) · ', note).groups() for note in notes]
+        assert times[0][0] == '0:00' and times[-1][-1] == '6:55'
+        assert all(end == next_start for (_,end),(next_start,_) in zip(times, times[1:]))
+        slide_titles = {4:'Поиск и выбор заведения', 5:'Публикация отзыва с модерацией',
+                        8:'Как проверим доступ и восстановление', 9:'Как измерим результат пилота'}
+        for number, title in slide_titles.items():
+            assert title in preview[number-1].get_text()
+            assert title in deck.read(f'ppt/slides/slide{number}.xml').decode('utf-8')
+        assert all(preview[number-1].get_images() for number in (4,5))
+    checks.append('Defense presentation: ten slides in both formats, both BPMN processes and speaker notes totaling 6:55')
     p=OUT/'validation.json'
     result = {'pdf_pages':len(pdf), 'requirements':len(expected), 'nonfunctional_requirements':len(found),
               'use_cases':sorted(cases), 'main_business_requirements':['BR-01','BR-02','BR-03'],
-              'bpmn_models':model_checks, 'presentation_slides':7, 'checks':checks}
+              'bpmn_models':model_checks, 'presentation_slides':presentation_slides, 'checks':checks}
     p.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,ensure_ascii=False,indent=2))
 
