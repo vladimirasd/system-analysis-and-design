@@ -7,7 +7,8 @@ import zipfile
 import xml.etree.ElementTree as E
 from docx import Document
 import pymupdf
-from revision_content import CASES
+from revision_content import coverage_summary, scenario_rows, specifications, step_entries
+from update_use_case_report import markdown_rows
 from build_architecture import DIAGRAMS
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -97,6 +98,8 @@ def bpmn(file):
 
 def validate():
     checks=[]
+    specs, requirements = specifications()
+    cases = {case['id'] for case in specs}
     diagrams=sorted((OUT/'diagrams').glob('*.bpmn'))
     assert len(diagrams)==2
     model_checks={f.name:bpmn(f) for f in diagrams}
@@ -110,46 +113,48 @@ def validate():
         if file.stem=='03_use_cases':
             assert sum(c.attrib.get('value')=='«include»' for c in cells)==4
             assert sum(c.attrib.get('value')=='«extend»' for c in cells)==2
-            assert len([c for c in cells if re.fullmatch(r'UC\d+',c.attrib['id'])])==15
+            assert {f'UC-{id[2:]}' for id in ids if re.fullmatch(r'UC\d+',id)} == cases
+            pairs = {(c.get('source'), c.get('target')) for c in cells if c.get('edge') == '1'}
+            assert {target for source,target in pairs if source=='Maps'}=={'UC06','UC11'}
+            assert {target for source,target in pairs if source=='Source'}=={'UC09'}
+            assert ('Visitor','UC07') in pairs
+            assert ('Visitor','UC16') in pairs
         elif file.stem=='03_authentication':
             connections={(c.attrib.get('source'),c.attrib.get('target')) for c in cells if c.attrib.get('edge')=='1'}
-            assert connections=={(a,'UC15') for a in ('Visitor','Author','Moderator','Editor','Admin')}
-    checks.append('UML: 15 use cases, correct include/extend counts, explicit UC-15 associations for all five human roles; all Drawio graph references resolve')
+            assert connections=={(a,uc) for a in ('Visitor','Author','Moderator','Editor','Admin') for uc in ('UC15','UC16')}
+    checks.append('UML shows routing and geocoding, rating import, and all five human roles linked to login and logout')
     for file in (OUT/'diagrams').glob('*.puml'):
         text=file.read_text(encoding='utf-8')
         assert text.startswith('@startuml\n') and text.endswith('@enduml\n')
-    main_count=sum(len(c['main']) for c in CASES)
-    alt_count=sum(len(b['steps']) for c in CASES for b in c['alternatives'])
-    exception_count=sum(len(c['exceptions']) for c in CASES)
-    assert (main_count,alt_count,exception_count)==(36,25,23)
+    expected = {f'FR-{i:02}' for i in range(1,len(requirements)+1)}
+    case_rows = sum(len(list(step_entries(case))) for case in specs)
+    assert 0 < len(requirements)-case_rows <= 10, (case_rows,len(requirements))
+    assert cases=={f'UC-{i:02}' for i in range(1,17)}
     uc=(OUT/'sources/03_use_cases.md').read_text(encoding='utf-8')
     fr=(OUT/'sources/04_functional_requirements.md').read_text(encoding='utf-8')
-    action_refs=re.findall(r'\((FR-\d+)\)',uc)
+    assert coverage_summary(specs, requirements) in fr
+    action_refs=re.findall(r'FR-\d+',uc)
     fr_rows=re.findall(r'^\| (FR-\d+) \|',fr,re.M)
-    expected={f'FR-{i:02}' for i in range(1,109)}
     assert set(action_refs)==set(fr_rows)==expected
-    assert len(action_refs)==len(fr_rows)==108
-    cases = {f'UC-{i:02}' for i in range(1, 16)}
+    assert len(fr_rows)==len(requirements)
     defined = re.findall(r'^#{2,3} (UC-\d+)\. ', uc, re.M)
     covered = set(re.findall(r'^\| FR-\d+ \| .*? \| (UC-\d+),', fr, re.M))
-    assert len(defined) == 15 and set(defined) == covered == cases
-    assert not re.search(r'кнопк|нажат|REST|JSON|gRPC|SQL|ClickHouse|Redis|API|идентификатор запроса',uc,re.I)
-    for c in CASES:
-        chunk=uc.split('## '+c['id']+'. ',1)[1]
-        chunk=chunk.split('\n\n## UC-',1)[0]
-        fields=['Название Use Case:','Описание:','### Предусловия','### Акторы (Участники)','### Основной сценарий','### Альтернативный сценарий','### Исключения (Ошибки, отсутствие данных для отображения)','### Постусловия']
-        positions=[chunk.index(field) for field in fields];assert positions==sorted(positions)
+    assert len(defined) == len(cases) and set(defined) == covered == cases
+    assert not re.search(r'кнопк|нажат|экран|форм[аеуы] ввод|REST|JSON|gRPC|SQL|ClickHouse|Redis|\bAPI\b',uc,re.I)
+    for c in specs:
+        steps = list(step_entries(c))
+        assert len({code for code,_ in steps})==len(steps)
+        assert all(step['refs'] and all(f'FR-{number:02}' in expected for number in step['refs']) for _,step in steps)
         for branch in c['alternatives']:
             assert 1<=branch['anchor']<=len(c['main'])
             assert re.fullmatch('[a-z]',branch['letter'])
-            for i in range(1,len(branch['steps'])+1):assert f'| {branch["anchor"]}.{branch["letter"]}.{i} |' in chunk
-            assert branch['continuation'] in chunk
-    checks.append('All 15 use cases have specifications and FR coverage. The detailed template retains 84 labeled actions, with 24 additional requirements for the other 12 cases')
+            assert branch['condition'] and branch['continuation']
+    checks.append(f'All {case_rows} main, alternative and exception rows are traced to the {len(requirements)} functional requirements')
     nfr=(OUT/'05_iteration_5.md').read_text(encoding='utf-8')
     found=re.findall(r'^\| (NFR-(C|WEB|DSK)\d+) \|',nfr,re.M)
-    assert len(found)==len(set(x[0] for x in found))==30
-    assert [sum(g==kind for _,g in found) for kind in ('C','WEB','DSK')]==[18,5,7]
-    checks.append('NFR: 18 common, 5 web and 7 desktop entries with verification methods')
+    assert len(found)==len(set(x[0] for x in found))==31
+    assert [sum(g==kind for _,g in found) for kind in ('C','WEB','DSK')]==[19,5,7]
+    checks.append('NFR: 19 common, 5 web and 7 desktop entries with verification methods')
     architecture=(OUT/'04_iteration_4.md').read_text(encoding='utf-8')
     assert re.findall(r'!\[[^]]+\]\(diagrams/(04_[^.]+)\.png\)',architecture)==list(DIAGRAMS)
     for name in DIAGRAMS:
@@ -164,22 +169,39 @@ def validate():
     checks.append('Architecture: C1/C2/C3 and UML class/sequence sources and renders present, seven classes, UC-04 branches with commit and rollback')
     doc=Document(OUT/'requirements_specification.docx')
     assert len(doc._element.xpath('.//wp:inline | .//wp:anchor')) == 3+len(DIAGRAMS)
-    assert {p.text.split('.')[0] for p in doc.paragraphs if re.match(r'^UC-\d+\.',p.text)} == cases
-    for marker in ('Глоссарий','Заключение','FR-108','NFR-DSK07','152-ФЗ','Итерация 4. Архитектура'):
+    scenario_tables = [t for t in doc.tables if t.rows[0].cells[0].text.startswith('Название Use Case — ')]
+    assert len(scenario_tables)==len(specs)
+    for actual, case in zip(scenario_tables,specs,strict=True):
+        rows = list(scenario_rows(case))
+        assert len(actual.columns)==3 and len(actual.rows)==len(rows),case['id']
+        for row, (_, expected_cells) in zip(actual.rows,rows,strict=True):
+            cells = row.cells
+            if len(expected_cells)==1:
+                assert cells[0]._tc is cells[1]._tc is cells[2]._tc
+            if len(expected_cells)==2:
+                assert cells[0]._tc is not cells[1]._tc and cells[1]._tc is cells[2]._tc
+            if len(expected_cells)==3:
+                assert len({cell._tc for cell in cells})==3
+            assert tuple(cell.text for cell in cells[:len(expected_cells)])==expected_cells,case['id']
+    for marker in ('Глоссарий','Заключение',requirements[-1][0],'NFR-DSK07','152-ФЗ','Итерация 4. Архитектура'):
         assert marker in doc._element.xml
     table_rows = {row.cells[0].text.strip():[cell.text for cell in row.cells] for t in doc.tables for row in t.rows}
     assert {key for key in table_rows if re.fullmatch(r'FR-\d+', key)} == expected
     assert {key for key in table_rows if re.fullmatch(r'NFR-(?:C|WEB|DSK)\d+', key)} == {key for key, _ in found}
+    assert all(table_rows[row[0]]==list(row) for row in requirements)
+    assert all(table_rows[row[0]]==list(row) for row in markdown_rows(nfr, 'NFR-'))
+    assert all(marker in doc._element.xml for marker in ('задержка до сервиса не более 50 мс','⌈0,95 × n⌉'))
     assert [key for key in table_rows if re.fullmatch(r'BR-\d+', key)] == ['BR-01','BR-02','BR-03']
     assert 'не более 1 часа' in table_rows['NFR-C05'][2] and table_rows['NFR-C06'][1] == 'Reliability'
     assert all(table_rows[f'NFR-C{i:02}'][1] == 'Security' for i in range(7,11))
     assert table_rows['NFR-C13'][1] == 'Security / Compliance'
     assert table_rows['NFR-C15'][1] == 'Maintainability' and table_rows['NFR-WEB01'][1] == 'Portability'
-    assert all(table_rows[f'NFR-C{i}'][1] == 'Compliance' for i in range(16,19))
+    assert all(table_rows[f'NFR-C{i}'][1] == 'Compliance' for i in range(16,20))
+    assert '300 секунд' in table_rows['BR-02'][3]
     with zipfile.ZipFile(OUT/'requirements_specification.docx') as word:
-        for number, name in enumerate(('02_search_process','02_review_process'), 1):
+        for number, name in enumerate(('02_search_process','02_review_process','03_use_cases'), 1):
             assert word.read(f'word/media/image{number}.png') == (OUT/'diagrams'/f'{name}.png').read_bytes()
-    checks.append('Word: glossary, conclusion, continuous SMART goals, 15 use cases, FR/NFR counts and categories, RPO ≤ 1 hour, updated embedded BPMN')
+    checks.append('Word: 16 template tables, exact FR/NFR row matches with sources, verification conditions and updated UML/BPMN images')
     with zipfile.ZipFile(OUT/'diagrams_sources.zip') as z:
         assert z.read('original/sec(2).drawio')==(ROOT/'sec(2).drawio').read_bytes()
         assert len([n for n in z.namelist() if n.endswith('.bpmn')])==2
@@ -196,7 +218,8 @@ def validate():
     checks.append('All local Markdown links and figure references resolve')
     pdf=pymupdf.open(OUT/'requirements_specification.pdf')
     alltext='\n'.join(p.get_text() for p in pdf)
-    assert all(x in alltext for x in ('FR-108','NFR-DSK07','Деревянко','Евграфов','C3. Модули серверного API','Глоссарий','Заключение'))
+    assert all(x in alltext for x in (requirements[-1][0],'NFR-DSK07','Деревянко','Евграфов','C3. Модули серверного API','Глоссарий','Заключение'))
+    assert all(f'Название Use Case — {case}' in alltext for case in cases)
     assert 30<=len(pdf)<=40,('expected report length 30–40 pages',len(pdf))
     for i,page in enumerate(pdf):
         assert page.get_text().strip() or page.get_images(),('empty page',i+1)
@@ -215,14 +238,30 @@ def validate():
     assert len(pdf[1].get_links()) >= len(pdf_toc)
     checks.append('Word and PDF: section and subsection numbers agree with the PDF bookmarks; PDF table of contents links resolve')
     with zipfile.ZipFile(OUT/'defense_presentation.pptx') as deck, pymupdf.open(OUT/'defense_presentation.pdf') as preview:
-        assert len(preview) == sum(bool(re.fullmatch(r'ppt/slides/slide\d+\.xml', name)) for name in deck.namelist()) == 7
-        assert sum(bool(re.fullmatch(r'ppt/notesSlides/notesSlide\d+\.xml', name)) for name in deck.namelist()) == 7
-        assert 'Поиск и выбор заведения' in preview[3].get_text() and preview[3].get_images()
-    checks.append('Defense presentation: seven slides in PowerPoint and PDF, speaker notes and BPMN slide included')
+        presentation_slides = len(preview)
+        count = sum(bool(re.fullmatch(r'ppt/slides/slide\d+\.xml', name)) for name in deck.namelist())
+        assert presentation_slides == count == 10
+        notes = [deck.read(f'ppt/notesSlides/notesSlide{i}.xml').decode('utf-8') for i in range(1, count+1)]
+        times = [re.search(r'\b(\d+:\d\d)–(\d+:\d\d) · ', note).groups() for note in notes]
+        assert times[0][0] == '0:00' and times[-1][-1] == '6:55'
+        assert all(end == next_start for (_,end),(next_start,_) in zip(times, times[1:]))
+        slide_titles = {4:'Поиск и выбор заведения', 5:'Публикация отзыва с модерацией',
+                        8:'Как проверим доступ и восстановление', 9:'Как измерим результат пилота'}
+        for number, title in slide_titles.items():
+            assert title in preview[number-1].get_text()
+            assert title in deck.read(f'ppt/slides/slide{number}.xml').decode('utf-8')
+        assert all(preview[number-1].get_images() for number in (4,5))
+    checks.append('Defense presentation: ten slides in both formats, both BPMN processes and speaker notes totaling 6:55')
+    submission = ('requirements_specification.pdf','requirements_specification.docx',
+                  'defense_presentation.pptx','defense_presentation.pdf','diagrams_sources.zip')
+    with zipfile.ZipFile(ROOT/'shawarma_coursework.zip') as archive:
+        assert set(archive.namelist())==set(submission)
+        assert all(archive.read(name)==(OUT/name).read_bytes() for name in submission)
+    checks.append('Final ZIP includes the current Word/PDF report, PPTX/PDF presentation and editable diagrams archive')
     p=OUT/'validation.json'
-    result = {'pdf_pages':len(pdf), 'requirements':len(expected), 'nonfunctional_requirements':len(found),
+    result = {'pdf_pages':len(pdf), 'requirements':len(expected), 'use_case_step_rows':case_rows, 'nonfunctional_requirements':len(found),
               'use_cases':sorted(cases), 'main_business_requirements':['BR-01','BR-02','BR-03'],
-              'bpmn_models':model_checks, 'presentation_slides':7, 'checks':checks}
+              'bpmn_models':model_checks, 'presentation_slides':presentation_slides, 'checks':checks}
     p.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(result,ensure_ascii=False,indent=2))
 

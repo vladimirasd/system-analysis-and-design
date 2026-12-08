@@ -231,6 +231,7 @@ def use_cases():
         ('UC08',440,830,270,80,'UC-08\nВести каталог'),
         ('UC09',850,830,270,80,'UC-09\nОбновить внешние оценки'),
         ('UC10',1250,1000,270,80,'UC-10\nУправлять ролями'),
+        ('UC16',440,1000,270,80,'UC-16\nВыйти из системы'),
     ]
     for args in ucs:d.node(*args[:1],'uc',*args[1:],parent='System',color='#ffffff')
     assoc=[
@@ -238,7 +239,9 @@ def use_cases():
         ('Visitor','UC02',[(150,180),(150,135),(1385,135),(1385,150)]),
         ('Visitor','UC14',[(180,225),(300,225),(300,360),(440,360)]),
         ('Visitor','UC15',[(180,225),(280,225),(280,530),(440,530)]),
+        ('Visitor','UC16',[(120,220),(58,220),(58,1040),(440,1040)]),
         ('Visitor','UC06',[(180,225),(250,225),(250,275),(1550,275),(1550,360),(1520,360)]),
+        ('Visitor','UC07',[(180,246),(218,246),(218,295),(985,295),(985,320)]),
         ('Author','UC03',[(180,535),(300,535),(300,610),(985,610),(985,570)]),
         ('Author','UC05',[(180,535),(300,535),(300,700),(440,700)]),
         ('Editor','UC08',[(180,855),(440,870)]),
@@ -259,7 +262,7 @@ def use_cases():
     d.edge('E1','UC06','UC02',[(1385,320),(1385,230)],'extend','«extend»',(1450,300))
     d.edge('E2','UC07','UC02',[(1120,360),(1180,360),(1180,250),(1300,250),(1300,225)],'extend','«extend»',(1180,315))
     d.note(50,1180,'include — обязательное включение; extend — дополнение карточки при запросе маршрута или обнаружении ошибки. Автор наследует функции посетителя.',16)
-    d.note(50,1210,'Связи всех пользовательских ролей с UC-15 вынесены в отдельное представление 03_authentication. Источник — актор при прямой интеграции.',16)
+    d.note(50,1210,'Связи пяти пользовательских ролей с UC-15 и UC-16 показаны в 03_authentication. Источник участвует при прямой поставке оценок.',16)
     d.note(50,1240,'Представитель заведения использует роль посетителя. Карты участвуют в адресном определении точки и маршруте; доступ по геопозиции не обязателен.',16)
     d.export()
     puml=['@startuml','left to right direction','skinparam defaultFontName Arial','skinparam packageStyle rectangle','actor "Посетитель" as Visitor','actor "Автор отзывов" as Author','actor "Редактор каталога" as Editor','actor "Модератор" as Moderator','actor "Администратор" as Admin','actor "Картографический сервис" as Maps','actor "Источник внешних оценок" as Source','Author --|> Visitor','rectangle "Агрегатор оценок шавермы в Санкт-Петербурге" {']
@@ -276,13 +279,19 @@ def use_cases():
 
 if __name__=='__main__':
     import argparse
-    from revision_diagrams import build, review, search
+    from revision_diagrams import authentication, build, review, search
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--bpmn-only', action='store_true', help='Render the two TO-BE BPMN models without regenerating the UML views.')
-    if parser.parse_args().bpmn_only:
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument('--bpmn-only', action='store_true', help='Render the two TO-BE BPMN models.')
+    scope.add_argument('--use-cases-only', action='store_true', help='Render the general and session use case diagrams.')
+    args = parser.parse_args()
+    if args.bpmn_only:
         search(Drawing, OUT)
         review(Drawing, OUT)
+    elif args.use_cases_only:
+        use_cases()
+        authentication(Drawing, OUT)
     else:
         build(Drawing, OUT)
         use_cases()
