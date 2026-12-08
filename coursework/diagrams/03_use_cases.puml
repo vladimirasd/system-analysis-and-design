@@ -26,12 +26,15 @@ rectangle "Агрегатор оценок шавермы в Санкт-Пете
   usecase "UC-08\nВести каталог" as UC08
   usecase "UC-09\nОбновить внешние оценки" as UC09
   usecase "UC-10\nУправлять ролями" as UC10
+  usecase "UC-16\nВыйти из системы" as UC16
 }
 Visitor -- UC01
 Visitor -- UC02
 Visitor -- UC14
 Visitor -- UC15
+Visitor -- UC16
 Visitor -- UC06
+Visitor -- UC07
 Author -- UC03
 Author -- UC05
 Editor -- UC08

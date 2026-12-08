@@ -184,23 +184,26 @@ def review(Drawing,out):
 
 
 def authentication(Drawing,out):
-    d=Drawing('03_authentication',1600,880,'UML · Связи входа в систему для пользовательских ролей')
+    d=Drawing('03_authentication',1600,880,'UML · Вход и выход для пользовательских ролей')
     d.node('System','boundary',620,150,600,520,'Агрегатор оценок шавермы',color='#f7faff')
-    d.node('UC15','uc',770,345,300,100,'UC-15\nВойти в систему',parent='System')
+    d.node('UC15','uc',770,245,300,100,'UC-15\nВойти в систему',parent='System')
+    d.node('UC16','uc',770,445,300,100,'UC-16\nВыйти из системы',parent='System')
     actors=[('Visitor',160,145,'Посетитель'),('Author',160,320,'Автор отзывов'),('Moderator',160,495,'Модератор'),('Editor',1370,205,'Редактор каталога'),('Admin',1370,455,'Администратор')]
     for id,x,y,label in actors:d.node(id,'actor',x,y,60,90,label)
     for i,(id,_,_,_) in enumerate(actors):
         n=next(n for n in d.nodes if n['id']==id)
         x=n['x'];y=n['y']+45
-        pts=[(x+60,y),(770,395)] if x<620 else [(x,y),(1070,395)]
-        d.edge('A'+str(i),id,'UC15',pts,'association')
-    d.note(50,735,'Вход подтверждает личность и применяет уже назначенные полномочия; он не выдаёт роль модератора, редактора или администратора.',17)
-    d.note(50,775,'Защищённые UC требуют действующего сеанса в предусловиях. Повторный ввод данных входа не включён в каждую операцию через include.',17)
+        for use_case, target_y in [('UC15',295),('UC16',495)]:
+            pts=[(x+60,y),(770,target_y)] if x<620 else [(x,y),(1070,target_y)]
+            d.edge(f'A{i}_{use_case}',id,use_case,pts,'association')
+    d.note(50,735,'Вход открывает сеанс с назначенными полномочиями. Выход завершает текущий сеанс пользователя.',17)
+    d.note(50,775,'Авторизация проверяется для защищённых операций. UC-15 и UC-16 доступны всем пяти пользовательским ролям.',17)
     d.export()
     p=['@startuml','left to right direction','skinparam defaultFontName Arial']
     for id,_,_,label in actors:p.append(f'actor "{label}" as {id}')
-    p+=['rectangle "Агрегатор оценок шавермы" {','usecase "UC-15\\nВойти в систему" as UC15','}']
-    p += [id+' -- UC15' for id,_,_,_ in actors]+['@enduml']
+    p+=['rectangle "Агрегатор оценок шавермы" {','usecase "UC-15\\nВойти в систему" as UC15',
+        'usecase "UC-16\\nВыйти из системы" as UC16','}']
+    p += [f'{id} -- {uc}' for id,_,_,_ in actors for uc in ('UC15','UC16')]+['@enduml']
     (out/'03_authentication.puml').write_text('\n'.join(p)+'\n',encoding='utf-8')
     return d
 

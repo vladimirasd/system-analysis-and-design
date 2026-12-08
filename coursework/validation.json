@@ -1,7 +1,8 @@
 {
-  "pdf_pages": 39,
-  "requirements": 108,
-  "nonfunctional_requirements": 30,
+  "pdf_pages": 40,
+  "requirements": 204,
+  "use_case_step_rows": 199,
+  "nonfunctional_requirements": 31,
   "use_cases": [
     "UC-01",
     "UC-02",
@@ -17,7 +18,8 @@
     "UC-12",
     "UC-13",
     "UC-14",
-    "UC-15"
+    "UC-15",
+    "UC-16"
   ],
   "main_business_requirements": [
     "BR-01",
@@ -39,14 +41,15 @@
   "presentation_slides": 10,
   "checks": [
     "Two TO-BE BPMN models: one start/end each, separate XOR splits/merges, reachable nodes in the correct horizontal lanes; rejection preserves rating",
-    "UML: 15 use cases, correct include/extend counts, explicit UC-15 associations for all five human roles; all Drawio graph references resolve",
-    "All 15 use cases have specifications and FR coverage. The detailed template retains 84 labeled actions, with 24 additional requirements for the other 12 cases",
-    "NFR: 18 common, 5 web and 7 desktop entries with verification methods",
+    "UML shows routing and geocoding, rating import, and all five human roles linked to login and logout",
+    "All 199 main, alternative and exception rows are traced to the 204 functional requirements",
+    "NFR: 19 common, 5 web and 7 desktop entries with verification methods",
     "Architecture: C1/C2/C3 and UML class/sequence sources and renders present, seven classes, UC-04 branches with commit and rollback",
-    "Word: glossary, conclusion, continuous SMART goals, 15 use cases, FR/NFR counts and categories, RPO ≤ 1 hour, updated embedded BPMN",
+    "Word: 16 template tables, exact FR/NFR row matches with sources, verification conditions and updated UML/BPMN images",
     "Archive: original user BPMN and all editable architecture sources match the files on disk",
     "All local Markdown links and figure references resolve",
     "Word and PDF: section and subsection numbers agree with the PDF bookmarks; PDF table of contents links resolve",
-    "Defense presentation: ten slides in both formats, both BPMN processes and speaker notes totaling 6:55"
+    "Defense presentation: ten slides in both formats, both BPMN processes and speaker notes totaling 6:55",
+    "Final ZIP includes the current Word/PDF report, PPTX/PDF presentation and editable diagrams archive"
   ]
 }
